@@ -289,8 +289,6 @@ kbd{background:var(--surface2);border:1px solid var(--border);border-radius:3px;
 
 /* Desktop — no search wrap or list wrapper needed (they're fine as-is) */
 @media(min-width:641px){
-  .und-search-wrap{display:none}
-  .und-list{display:contents}
   .und-backdrop{display:none!important}
   .swipe-hint-left,.swipe-hint-right{display:none}
 }
@@ -345,6 +343,16 @@ kbd{background:var(--surface2);border:1px solid var(--border);border-radius:3px;
     max-height:320px;
   }
 }
+/* Header + search stay pinned while the song list scrolls under them */
+.und-top{position:sticky;top:0;z-index:2;background:var(--surface)}
+.und-search-wrap{padding:6px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
+.und-search{width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-body);font-size:12px;padding:6px 9px;outline:none}
+.und-search:focus{border-color:var(--ice-dim)}
+.und-count{font-family:var(--font-ui);font-size:9px;letter-spacing:1px;color:var(--text-muted);padding:3px 2px 0;min-height:12px}
+.und-empty{padding:12px;text-align:center;color:var(--text-muted);font-family:var(--font-ui);font-size:12px}
+.und-item.kbd-active{background:rgba(255,255,255,.09);color:var(--text);box-shadow:inset 2px 0 0 var(--team-accent)}
+/* Top-row buttons: open downward when there is more room below */
+.up-next-dropdown.open-down{bottom:auto;top:calc(100% + 2px);box-shadow:0 8px 24px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4)}
 .und-header{
   display:flex;align-items:center;justify-content:space-between;
   padding:6px 10px;
@@ -1087,6 +1095,9 @@ input[type=number]{width:84px}
     font-size:14px;padding:8px 12px;outline:none;
   }
   .und-search:focus{border-color:var(--ice-dim)}
+  .und-top{position:static;flex-shrink:0}
+  .und-search{font-size:16px}
+  .up-next-dropdown.open-down{top:auto !important}
 
   /* Scrollable list */
   .und-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#13161f}
@@ -2912,26 +2923,70 @@ function toggleUpNextDropdown(eid){
   // Detect mobile: portrait ≤640px OR landscape phone (≤900px wide AND ≤500px tall)
   const isMobile=window.innerWidth<=640||(window.innerHeight<=500&&window.innerWidth<=900);
 
-  function buildList(){
-    const pool=poolFor(eid);
+  const pool=poolFor(eid);
+  function buildList(query){
     const currentNext=nextSong[eid];
-    return pool.map(s=>{
+    const terms=normSearch(query).split(/\s+/).filter(Boolean);
+    const hits=terms.length?pool.filter(s=>{const t=normSearch(s.title);return terms.every(w=>t.includes(w));}):pool;
+    const countEl=document.getElementById(`und-count-${eid}`);
+    if(countEl) countEl.textContent=terms.length?`${hits.length} of ${pool.length}`:'';
+    if(!hits.length) return `<div class="und-empty">${terms.length?'No songs match “'+esc(query.trim())+'”':'No songs'}</div>`;
+    return hits.map(s=>{
       const isNext=currentNext&&s.id===currentNext.id;
-      return `<div class="und-item${isNext?' is-next':''}" onclick="event.stopPropagation();selectNextSong('${eid}','${s.id}')">
+      return `<div class="und-item${isNext?' is-next':''}" data-sid="${s.id}" onclick="event.stopPropagation();selectNextSong('${eid}','${s.id}')">
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</span>
         ${s.startAt>0?`<span style="color:var(--text-muted);font-size:10px;flex-shrink:0;margin-left:6px">▶${fmt(s.startAt)}</span>`:''}
         <span class="und-next-badge">NEXT</span>
       </div>`;
-    }).join('')||`<div style="padding:12px;text-align:center;color:var(--text-muted);font-family:var(--font-ui);font-size:12px">No songs</div>`;
+    }).join('');
   }
 
   dd.innerHTML=`
-    <div class="und-header">
-      <span class="und-header-label">Choose Next — ${getEventLabel(eid)}</span>
-      <button class="und-close-btn" onclick="event.stopPropagation();closeAllDropdowns()">✕</button>
+    <div class="und-top" onclick="event.stopPropagation()">
+      <div class="und-header">
+        <span class="und-header-label">Choose Next — ${esc(getEventLabel(eid))}</span>
+        <button class="und-close-btn" onclick="event.stopPropagation();closeAllDropdowns()">✕</button>
+      </div>
+      <div class="und-search-wrap">
+        <input type="search" class="und-search" id="und-search-${eid}" placeholder="Search ${pool.length} song${pool.length!==1?'s':''}…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search songs">
+        <div class="und-count" id="und-count-${eid}"></div>
+      </div>
     </div>
-    <div class="und-list" id="und-list-${eid}">${buildList()}</div>
+    <div class="und-list" id="und-list-${eid}">${buildList('')}</div>
   `;
+  const listEl=document.getElementById(`und-list-${eid}`);
+  const searchEl=document.getElementById(`und-search-${eid}`);
+  let activeIdx=-1;
+  const items=()=>[...listEl.querySelectorAll('.und-item')];
+  function setActive(i){
+    const its=items();if(!its.length){activeIdx=-1;return;}
+    activeIdx=Math.max(0,Math.min(i,its.length-1));
+    its.forEach((el,k)=>el.classList.toggle('kbd-active',k===activeIdx));
+    its[activeIdx].scrollIntoView({block:'nearest'});
+  }
+  searchEl.addEventListener('input',()=>{
+    listEl.innerHTML=buildList(searchEl.value);
+    activeIdx=-1;
+    if(searchEl.value.trim()) setActive(0);   // Enter picks the top match
+  });
+  searchEl.addEventListener('keydown',e=>{
+    // Keys typed here belong to the search box only — never to the global shortcuts
+    e.stopPropagation();
+    if(e.key==='ArrowDown'){e.preventDefault();setActive(activeIdx+1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();setActive(activeIdx-1);}
+    else if(e.key==='Enter'){
+      e.preventDefault();
+      const its=items();const pick=its[activeIdx>=0?activeIdx:0];
+      if(pick) selectNextSong(eid,pick.dataset.sid);
+    }
+    else if(e.key==='Escape'){
+      e.preventDefault();
+      if(searchEl.value){searchEl.value='';searchEl.dispatchEvent(new Event('input'));}
+      else closeAllDropdowns();
+    }
+  });
+  ['keyup','keypress'].forEach(t=>searchEl.addEventListener(t,e=>e.stopPropagation()));
+  searchEl.addEventListener('click',e=>e.stopPropagation());
 
   if(isMobile){
     let backdrop=document.getElementById('und-backdrop');
@@ -2956,13 +3011,21 @@ function toggleUpNextDropdown(eid){
       } else if(pageWrap){
         areaTop=pageWrap.getBoundingClientRect().top;
       }
-      // Available space between bottom of hint bar and top of strip, minus gap
-      const available=Math.max(80, (stripTop - areaTop)/(window.__uiScale||1) - 8);
-      dd.style.maxHeight=available+'px';
+      // Room above (to the bar above the buttons) vs below (to the window bottom), in zoomed px
+      const sc=window.__uiScale||1;
+      const stripBottom=strip.getBoundingClientRect().bottom;
+      const above=(stripTop-areaTop)/sc-8;
+      const below=(window.innerHeight-stripBottom)/sc-8;
+      const openDown=above<240&&below>above;
+      dd.classList.toggle('open-down',openDown);
+      dd.style.maxHeight=Math.max(120,Math.min(openDown?below:above,420))+'px';
     }
   }
   dd.classList.add('open');
+  if(!isMobile) setTimeout(()=>{ try{document.getElementById(`und-search-${eid}`)?.focus({preventScroll:true});}catch(_){} },30);
 }
+// Search matching: case- and accent-insensitive ("hayrynen" finds "Häyrynen")
+function normSearch(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 
 // ── Swipe gesture for event buttons (mobile) ──────
 function addSwipeGesture(el, eid){
@@ -3025,7 +3088,7 @@ function selectNextSong(eid, songId){
 
 function closeAllDropdowns(){
   document.querySelectorAll('.up-next-dropdown.open').forEach(d=>{
-    d.classList.remove('open');
+    d.classList.remove('open');d.classList.remove('open-down');
     d.style.maxHeight='';
   });
   const backdrop=document.getElementById('und-backdrop');
@@ -3102,6 +3165,7 @@ document.addEventListener('keydown',e=>{
   // Allow capture inputs to work — they handle their own keydown
   if(e.target.classList&&e.target.classList.contains('kbd-capture-input'))return;
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
+  if(e.target.isContentEditable||(e.target.closest&&e.target.closest('.up-next-dropdown')))return;
   const combo=serializeKey(e);
 
   // Built-in non-configurable shortcuts
