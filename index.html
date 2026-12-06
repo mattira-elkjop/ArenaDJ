@@ -348,8 +348,8 @@ kbd{background:var(--surface2);border:1px solid var(--border);border-radius:3px;
 .und-search-wrap{padding:6px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
 .und-search{width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-body);font-size:12px;padding:6px 9px;outline:none}
 .und-search:focus{border-color:var(--ice-dim)}
-.und-count{font-family:var(--font-ui);font-size:9px;letter-spacing:1px;color:var(--text-muted);padding:3px 2px 0;min-height:12px}
-.und-empty{padding:12px;text-align:center;color:var(--text-muted);font-family:var(--font-ui);font-size:12px}
+.und-count{font-family:var(--font-ui);font-size:9px;letter-spacing:1px;color:#a3aebd;padding:3px 2px 0;min-height:12px}
+.und-empty{padding:12px;text-align:center;color:#a3aebd;font-family:var(--font-ui);font-size:12px}
 .und-item.kbd-active{background:rgba(255,255,255,.09);color:var(--text);box-shadow:inset 2px 0 0 var(--team-accent)}
 /* Top-row buttons: open downward when there is more room below */
 .up-next-dropdown.open-down{bottom:auto;top:calc(100% + 2px);box-shadow:0 8px 24px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.4)}
@@ -359,20 +359,22 @@ kbd{background:var(--surface2);border:1px solid var(--border);border-radius:3px;
   border-bottom:1px solid var(--border);
   background:var(--surface);
 }
-.und-header-label{font-family:var(--font-ui);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted)}
+.und-header-label{font-family:var(--font-ui);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#a3aebd}
 .und-close-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
 .und-close-btn:hover{color:var(--text)}
 .und-item{
   display:flex;align-items:center;gap:8px;
   padding:7px 10px;
   cursor:pointer;
-  font-family:var(--font-ui);font-size:12px;color:var(--text-muted);
+  font-family:var(--font-ui);font-size:12px;color:#dbe2ec;
   transition:background .1s,color .1s;
-  border-bottom:1px solid rgba(255,255,255,.04);
+  border-bottom:1px solid rgba(255,255,255,.07);
 }
 .und-item:last-child{border-bottom:none}
-.und-item:hover{background:rgba(255,255,255,.06);color:var(--text)}
-.und-item.is-next{color:var(--team-accent);background:rgba(200,232,255,.06)}
+.und-item:hover{background:rgba(255,255,255,.08);color:#fff}
+/* Current "next" song: white text + accent bar, so a dark club colour never makes it unreadable */
+.und-item.is-next{color:#fff;font-weight:600;background:rgba(255,255,255,.07);box-shadow:inset 3px 0 0 var(--team-accent)}
+.und-item span[style*="color:var(--text-muted)"]{color:#a3aebd !important}
 .und-item.is-next .und-next-badge{display:flex}
 .und-next-badge{
   display:none;
@@ -1108,7 +1110,7 @@ input[type=number]{width:84px}
     border-bottom:1px solid rgba(255,255,255,.06);
     min-height:52px;
   }
-  .und-item.is-next{background:rgba(200,232,255,.08)}
+  .und-item.is-next{background:rgba(255,255,255,.08)}
   .und-next-badge{font-size:9px;padding:2px 7px}
 
   /* Dim backdrop behind bottom sheet */
