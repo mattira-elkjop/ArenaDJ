@@ -10,7 +10,7 @@ What it checks:
   * typing in the Up Next search box never triggers a keyboard shortcut
   * legacy settings files import: the bundled arena-dj-settings.json (v7),
     a v2 file (pp_away -> box_home) and a file with no version
-  * Clear Library empties the songs, keeps other settings, stays empty after a reload,
+  * Clear Library empties the songs, keeps other settings, shows the Live-page hint, stays empty after a reload,
     works on a phone, and Reset to Default brings the defaults back
 Exit code 0 = all passed.
 """
@@ -106,16 +106,17 @@ with sync_playwright() as p:
             return pg.evaluate("""()=>({n:songs.length, dur:globalConfig.defaultDuration, teams:teams.length,
                 name:(eventNames.goal_home||{}).label, key:kbdConfig.goal_home,
                 buttons:document.querySelectorAll('.event-btn').length,
+                banner:getComputedStyle(document.getElementById('empty-lib-banner')).display!=='none',
                 overflow:document.documentElement.scrollWidth>innerWidth})""")
         r = state()
         kept = lambda r: r["dur"] == 42 and r["teams"] == 1 and r["name"] == "MAALI" and r["key"] == "q"
-        check(f"{name}: Clear Library empties songs and keeps settings", r["n"] == 0 and kept(r) and r["buttons"] == 11 and not r["overflow"])
+        check(f"{name}: Clear Library empties songs, keeps settings, shows empty-library hint", r["n"] == 0 and kept(r) and r["buttons"] == 11 and r["banner"] and not r["overflow"])
         pg.reload(); pg.wait_for_timeout(700); r = state()
         check(f"{name}: library stays empty after reload (defaults not refilled)", r["n"] == 0 and kept(r) and r["buttons"] == 11)
         pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
         pg.click("button:has-text('Reset to Default')"); pg.wait_for_timeout(500)
         pg.reload(); pg.wait_for_timeout(700); r = state()
-        check(f"{name}: Reset to Default restores {r['n']} songs and keeps settings", r["n"] == len(library["songs"]) and kept(r))
+        check(f"{name}: Reset to Default restores {r['n']} songs and keeps settings", r["n"] == len(library["songs"]) and kept(r) and not r["banner"])
         check(f"{name}: no page errors in clear/reset flow", not errs)
         if errs: print("   page errors:", errs[:3])
         pg.close()

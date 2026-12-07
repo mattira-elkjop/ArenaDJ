@@ -880,6 +880,12 @@ input[type=number]{width:84px}
 
 
 /* ── Teams & matchup ─────────────────────────────── */
+.empty-lib-banner{display:flex;align-items:center;gap:14px;margin:10px 16px 0;padding:12px 16px;border:1px solid var(--team-accent,var(--ice-dim));border-radius:8px;background:rgba(255,255,255,.04);font-family:var(--font-ui);font-size:14px;line-height:1.45;color:var(--text);flex-shrink:0}
+.empty-lib-banner .elb-icon{font-size:22px;flex-shrink:0}
+.empty-lib-banner .elb-text{flex:1;min-width:0}
+.empty-lib-banner .elb-text strong{color:var(--text)}
+.empty-lib-banner .elb-text span{color:#c3cbd8}
+.empty-lib-banner .btn{flex-shrink:0;white-space:nowrap}
 .matchup-bar{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0;font-family:var(--font-ui)}
 .matchup-bar.active{background:rgba(46,201,122,.06)}
 .matchup-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted)}
@@ -1226,6 +1232,8 @@ input[type=number]{width:84px}
   .layout-row{display:contents}
   .layout-row-grid{display:contents}
   .layout-row-controls,.layout-arrange-bar,.arrange-toggle-btn,.layout-add-row-wrap{display:none!important}
+  .empty-lib-banner{flex-wrap:wrap;margin:8px 10px 0;padding:10px 12px;font-size:13px;gap:8px 10px}
+  .empty-lib-banner .btn{width:100%;text-align:center;padding:10px}
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1292,6 +1300,8 @@ input[type=number]{width:84px}
   .event-btn-sub{font-size:8px!important}
   .up-next-strip{min-height:20px}
   .up-next-title{font-size:9px}
+  .empty-lib-banner{margin:6px 10px 0;padding:6px 12px;font-size:12px}
+  .empty-lib-banner .elb-icon{display:none}
 }
 </style>
 </head>
@@ -1377,6 +1387,11 @@ input[type=number]{width:84px}
     <span class="matchup-label">Away</span>
     <select id="matchup-away" class="matchup-select" onchange="setMatchup('away',this.value)"></select>
     <button class="matchup-clear" id="matchup-clear" onclick="clearMatchup()" title="Clear matchup">✕</button>
+  </div>
+  <div class="empty-lib-banner" id="empty-lib-banner" role="status" style="display:none">
+    <span class="elb-icon" aria-hidden="true">♫</span>
+    <div class="elb-text"><strong>Your song library is empty</strong>, so the buttons have nothing to play. <span>Add songs in Settings with <strong>+ Add Song</strong>, or bring back the built-in library with <strong>Reset to Default</strong>.</span></div>
+    <button class="btn btn-primary" onclick="switchPage('settings')">Open Settings</button>
   </div>
   <div class="events-layout" id="events-layout"></div>
   <div class="layout-add-row-wrap" id="layout-add-row-wrap" style="display:none">
@@ -2643,6 +2658,7 @@ const SIZE_LABELS  = {S:'S', M:'M', L:'L', XL:'XL'};
 let   arrangeMode  = false;
 let   dragSrcRow   = null, dragSrcIdx = null; // drag state
 
+const NO_SONGS_TEXT='Add in Settings'; // short: must fit the phone strip; the button already says "0 songs"
 function getLayout(){ return layoutConfig || DEFAULT_LAYOUT; }
 
 function makeEventBtn(id){
@@ -2650,7 +2666,7 @@ function makeEventBtn(id){
   const count=poolFor(id).length;
   const key=kbdConfig[id]||'';
   const song=nextSong[id];
-  const upText=!count?'No songs':(song?song.title:'—');
+  const upText=!count?NO_SONGS_TEXT:(song?song.title:'—');
   const hasSong=count&&song;
   const btn=document.createElement('div');
   btn.className=`event-btn ${def.cls}`;btn.id=`evtbtn-${id}`;
@@ -2694,7 +2710,14 @@ function makeEventBtn(id){
   return btn;
 }
 
+// Live page hint when the whole library is empty (e.g. after ✕ Clear Library).
+// Buttons that are empty while others have songs just say so in their own strip.
+function updateEmptyLibraryHint(){
+  const el=document.getElementById('empty-lib-banner');
+  if(el) el.style.display=songs.length?'none':'';
+}
 function buildEventButtons(){
+  updateEmptyLibraryHint();
   const layout=document.getElementById('events-layout');
   layout.innerHTML='';
   const rows=getLayout();
@@ -2905,7 +2928,7 @@ function updateUpNext(eid){
   const song=nextSong[eid];const count=poolFor(eid).length;
   if(!count){
     strip.classList.add('no-songs');
-    if(titleEl){titleEl.textContent='No songs';titleEl.classList.remove('has-song');}
+    if(titleEl){titleEl.textContent=NO_SONGS_TEXT;titleEl.classList.remove('has-song');}
     return;
   }
   strip.classList.remove('no-songs');
