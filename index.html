@@ -576,7 +576,21 @@ input[type=number]{width:84px}
 .asm-local-name{font-family:var(--font-ui);font-size:13px;color:var(--text);word-break:break-word}
 .asm-bulk{margin:12px 20px 6px;font-family:var(--font-ui);font-size:12px;color:var(--text);max-height:calc(30 * var(--vh));overflow:auto;border:1px solid var(--border);border-radius:6px;padding:8px 12px}
 .asm-bulk-head{font-weight:700;margin-bottom:6px;color:var(--ice)}
-.asm-bulk-row{padding:3px 0;border-top:1px solid rgba(255,255,255,.05);word-break:break-word}
+.asm-bulk-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+.asm-bulk-tools .asm-bulk-head{margin:0;flex:1;min-width:140px}
+.asm-bulk-tools button{background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:3px 10px;font-family:var(--font-ui);font-size:11px;font-weight:700;cursor:pointer}
+.asm-bulk-tools button:hover{color:var(--text);border-color:var(--text-muted)}
+.asm-bulk-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;margin:2px 0;border:1px solid transparent;border-radius:5px;cursor:pointer;user-select:none;word-break:break-word}
+.asm-bulk-row:hover{background:rgba(255,255,255,.04)}
+.asm-bulk-row.sel{background:rgba(120,190,255,.12);border-color:var(--team-accent)}
+.asm-bulk-mark{width:16px;flex-shrink:0;color:var(--text-muted)}
+.asm-bulk-row.sel .asm-bulk-mark{color:var(--team-accent)}
+.asm-bulk-title{flex:1 1 160px;min-width:0}
+.asm-bulk-tags{display:flex;flex-wrap:wrap;gap:4px}
+.asm-bulk-tags .pill{font-size:9px;padding:1px 6px}
+.asm-bulk-none{color:#e8b64a;font-size:11px}
+.event-check-pill.mixed{border-style:dashed;border-color:var(--text-muted);color:var(--text)}
+.event-checkboxes.off{opacity:.35;pointer-events:none}
 .asm-bulk-note{color:var(--text-muted);margin-top:6px;line-height:1.5}
 .asm-tab:hover:not(.active){color:var(--text)}
 
@@ -1751,7 +1765,7 @@ input[type=number]{width:84px}
       <div class="help-h2">Your Own Music Files (MP3)</div>
       <p>Songs can also come from music files on your device (MP3, M4A, WAV, OGG, FLAC…), mixed freely with YouTube songs on the same buttons, in setups and as team goal songs. Music files have <strong>no ads</strong>, start instantly, <strong>play without internet</strong>, fade on iPhone too, and loud files are turned down automatically to about the level of YouTube songs.</p>
       <ul>
-        <li><strong>Add:</strong> Settings → <strong>+ ADD SONG</strong> → <strong>📁 From this device</strong>. Pick one file to set where it starts and ends with the scrubber, or several to add them all at once (change start and length later with ✎ in the library).</li>
+        <li><strong>Add:</strong> Settings → <strong>+ ADD SONG</strong> → <strong>📁 From this device</strong>. Pick one file to set where it starts and ends with the scrubber, or several to add them all at once: tap songs in the list to select them, then tick their buttons (and teams) below, so every song can get its own buttons before it's added. Change start and length later with ✎ in the library.</li>
         <li><strong>Computer with Chrome or Edge:</strong> the first time, choose the folder where you keep your music. Arena DJ plays the files straight from that folder: nothing is copied and your files are never changed (start, end and fades are just settings). After the browser restarts you may need to press <strong>Allow</strong> once at the top of the page; choose <em>Allow on every visit</em> if Chrome offers it. Keep the folder on the computer itself, not as “online-only” cloud files.</li>
         <li><strong>Phones, iPads, Safari and Firefox:</strong> these browsers can't remember where a file is, so Arena DJ keeps a copy of it in the browser on that device. On iPhone and iPad use Arena DJ from the Home Screen, or Safari may erase the copies after a week away.</li>
         <li><strong>No internet?</strong> Buttons that have both kinds of songs automatically play only the music files until the connection is back.</li>
@@ -4172,7 +4186,7 @@ function buildEventCheckboxes(containerId, checkedIds){
     label.innerHTML=`<input type="checkbox" value="${def.id}"${isChecked?' checked':''}><span class="ecp-dot" style="background:${color}"></span>${getEventLabel(def.id)}${getEventSub(def.id)?' — '+getEventSub(def.id):''}`;
     label.querySelector('input').addEventListener('change',e=>{
       if(e.target.checked)label.classList.add('checked');else label.classList.remove('checked');
-      if(containerId==='asm-event-checks') updateAsmTeamRow();
+      if(containerId==='asm-event-checks'){ if(asmBulkItems) asmBulkApply('events',def.id,e.target.checked); updateAsmTeamRow(); }
     });
     wrap.appendChild(label);
   });
@@ -4181,7 +4195,9 @@ function buildEventCheckboxes(containerId, checkedIds){
 function updateAsmTeamRow(){
   const row=document.getElementById('asm-team-row'),box=document.getElementById('asm-team-checks');
   if(!row||!box)return;
-  const goal=getCheckedEvents('asm-event-checks').some(e=>GOAL_SIDE[e]);
+  const goal=asmBulkItems
+    ?asmBulkItems.some(i=>i.sel&&[...i.events].some(e=>GOAL_SIDE[e]))
+    :getCheckedEvents('asm-event-checks').some(e=>GOAL_SIDE[e]);
   row.style.display=(goal&&teams.length)?'':'none';
   if(!box.dataset.built||box.dataset.built!==String(teams.map(t=>t.id+t.name))){
     box.innerHTML=teams.map(t=>`<label class="team-tag-check"><input type="checkbox" value="${t.id}">${esc(t.name)}</label>`).join('');
@@ -5274,6 +5290,8 @@ function asmResetLocal(){
   const a=asmAudio(); if(a){ try{a.pause();}catch(e){} a.removeAttribute('src'); try{a.load();}catch(e){} }
   if(asmLocalUrl){ URL.revokeObjectURL(asmLocalUrl); asmLocalUrl=null; }
   asmLocalItem=null; asmBulkItems=null;
+  ['asm-event-checks','asm-team-checks'].forEach(id=>{const el=document.getElementById(id); if(el) el.classList.remove('off');});
+  document.querySelectorAll('#asm-event-checks .event-check-pill.mixed').forEach(p=>p.classList.remove('mixed'));
 }
 function asmSelectLocal(item){
   asmResetLocal(); asmStopHead(); asmCurrentVideoId=null;
@@ -5293,17 +5311,74 @@ function asmSelectLocal(item){
   document.getElementById('asm-preview-pane').style.display='block';
   document.querySelector('.asm-panel').scrollTop=999;
 }
+// Several files: every song keeps its own buttons (events) and teams. Tap songs to select them; the
+// button / team ticks below show and change the selected songs (dashed = only some of them have it).
+let asmBulkLast=-1;
 function asmShowBulk(items){
+  const preEvents=getCheckedEvents('asm-event-checks');
+  const preTeams=[...document.querySelectorAll('#asm-team-checks input:checked')].map(i=>i.value);
   asmResetLocal(); asmStopHead(); asmCurrentVideoId=null;
   try{ if(asmPreviewPlayer&&asmPreviewReady) asmPreviewPlayer.stopVideo(); }catch(e){}
-  asmBulkItems=items;
+  asmBulkItems=items.map(i=>({...i,title:fileTitle(i.file.name),events:new Set(preEvents),teams:new Set(preTeams),sel:true}));
+  asmBulkLast=-1;
   asmShowPreviewMode('bulk');
-  const outside=FOLDER_MODE?items.filter(i=>!i.path).length:0;
-  document.getElementById('asm-bulk').innerHTML=`<div class="asm-bulk-head">${items.length} music files</div>`+
-    items.map(i=>`<div class="asm-bulk-row">📁 ${esc(fileTitle(i.file.name))} <span style="color:var(--text-muted)">· ${fmtSize(i.file.size)}</span></div>`).join('')+
-    `<div class="asm-bulk-note">Each song starts from the beginning and plays for the Default Play Duration. You can change a song's start and length later with ✎ in the library.${outside?` ${outside} file${outside!==1?'s are':' is'} outside your music folder, so a copy is kept in the browser.`:''}</div>`;
+  const tbox=document.getElementById('asm-team-checks');
+  if(tbox) tbox.onchange=e=>{ if(asmBulkItems&&e.target.matches('input')) asmBulkApply('teams',e.target.value,e.target.checked); };
+  asmRenderBulk();
   document.getElementById('asm-preview-pane').style.display='block';
-  document.querySelector('.asm-panel').scrollTop=999;
+  document.querySelector('.asm-panel').scrollTop=0;
+}
+function asmBulkTagHtml(i){
+  const ev=EVENT_DEFS.filter(d=>i.events.has(d.id)).map(d=>{const c=getPillColor(d.id);
+    return `<span class="pill" style="color:${c};border-color:${c}">${esc(GOAL_SIDE[d.id]?sideLabel(d.id)+' goal':getEventLabel(d.id))}</span>`;}).join('');
+  const goal=[...i.events].some(e=>GOAL_SIDE[e]);
+  const tm=goal?teams.filter(t=>i.teams.has(t.id)).map(t=>`<span class="team-chip">${esc(t.name)}</span>`).join(''):'';
+  return ev+tm||'<span class="asm-bulk-none">no button yet</span>';
+}
+function asmRenderBulk(){
+  const items=asmBulkItems; if(!items) return;
+  const nSel=items.filter(i=>i.sel).length;
+  const outside=FOLDER_MODE?items.filter(i=>!i.path).length:0;
+  document.getElementById('asm-bulk').innerHTML=
+    `<div class="asm-bulk-tools"><div class="asm-bulk-head">${items.length} music files · ${nSel} selected</div>
+      <button type="button" onclick="asmBulkSelect(true)">Select all</button><button type="button" onclick="asmBulkSelect(false)">Select none</button></div>`+
+    items.map((i,n)=>`<div class="asm-bulk-row${i.sel?' sel':''}" onclick="asmBulkToggle(${n},event)" role="checkbox" aria-checked="${i.sel}">
+      <span class="asm-bulk-mark">${i.sel?'☑':'☐'}</span>
+      <span class="asm-bulk-title">📁 ${esc(i.title)} <span style="color:var(--text-muted)">· ${fmtSize(i.file.size)}</span></span>
+      <span class="asm-bulk-tags">${asmBulkTagHtml(i)}</span></div>`).join('')+
+    `<div class="asm-bulk-note">Tap songs to select them (Shift-click selects a range), then tick buttons below: the ticks apply to the selected songs. Each song starts from the beginning and plays for the Default Play Duration; change start and length later with ✎ in the library.${outside?` ${outside} file${outside!==1?'s are':' is'} outside your music folder, so a copy is kept in the browser.`:''}</div>`;
+  asmBulkSyncChecks();
+}
+function asmBulkToggle(n,ev){
+  const items=asmBulkItems; if(!items||!items[n]) return;
+  if(ev&&ev.shiftKey&&asmBulkLast>=0){
+    const [a,b]=[Math.min(asmBulkLast,n),Math.max(asmBulkLast,n)], on=!items[n].sel;
+    for(let k=a;k<=b;k++) items[k].sel=on;
+  } else items[n].sel=!items[n].sel;
+  asmBulkLast=n; asmRenderBulk();
+}
+function asmBulkSelect(on){ if(!asmBulkItems) return; asmBulkItems.forEach(i=>i.sel=on); asmBulkLast=-1; asmRenderBulk(); }
+function asmBulkApply(kind,id,on){
+  const sel=(asmBulkItems||[]).filter(i=>i.sel); if(!sel.length) return;
+  sel.forEach(i=>{ if(on) i[kind].add(id); else i[kind].delete(id); });
+  asmRenderBulk();
+}
+// Show the selected songs' buttons/teams in the tick boxes: ticked = all of them, dashed = some
+function asmBulkSyncChecks(){
+  const sel=(asmBulkItems||[]).filter(i=>i.sel);
+  const sync=(wrapSel,kind,pillSel)=>{
+    document.querySelectorAll(wrapSel+' input').forEach(inp=>{
+      const n=sel.filter(i=>i[kind].has(inp.value)).length;
+      inp.checked=sel.length>0&&n===sel.length; inp.indeterminate=n>0&&n<sel.length;
+      const pill=pillSel?inp.closest(pillSel):null;
+      if(pill){ pill.classList.toggle('checked',inp.checked); pill.classList.toggle('mixed',inp.indeterminate); }
+    });
+  };
+  updateAsmTeamRow();
+  sync('#asm-event-checks','events','.event-check-pill');
+  sync('#asm-team-checks','teams',null);
+  document.getElementById('asm-event-checks').classList.toggle('off',!sel.length);
+  document.getElementById('asm-team-checks').classList.toggle('off',!sel.length);
 }
 
 // ── Search ─────────────────────────────────────────
@@ -5640,7 +5715,15 @@ async function asmConfirmAddFiles(){
   if(asmAdding) return;
   const single=asmLocalItem, items=asmBulkItems||[asmLocalItem];
   const events=getCheckedEvents('asm-event-checks');
-  if(!events.length){showToast('Select at least one event');return;}
+  if(single&&!events.length){showToast('Select at least one event');return;}
+  if(!single){
+    const none=items.filter(i=>!i.events.size);
+    if(none.length){
+      items.forEach(i=>i.sel=!i.events.size); asmRenderBulk();
+      showToast(`${none.length} song${none.length!==1?'s have':' has'} no button yet — they are selected now: tick a button below`,6000);
+      return;
+    }
+  }
   let title='';
   if(single){ title=document.getElementById('asm-title').value.trim(); if(!title){showToast('Enter a song title');return;} }
   const tagIds=[...document.querySelectorAll('#asm-team-checks input:checked')].map(i=>i.value);
@@ -5648,26 +5731,29 @@ async function asmConfirmAddFiles(){
   const dur=single?Math.round(Math.max(0,asmClipEnd-asmClipStart)):0;
   const effectiveDur=(single&&dur>0&&Math.abs(dur-Math.round(asmVideoDuration))>2)?dur:0;
   asmAdding=true; if(items.length>3) showToast('Adding '+items.length+' files…');
-  const added=[]; let failed=0;
+  const added=[]; let failed=0; const usedEvents=new Set(); let anyTags=false;
   try{
     for(const it of items){
       let ref;
       try{ ref=await storeFileItem(it); }
       catch(e){ failed++; console.warn('[Arena DJ] could not store',it.file.name,e); continue; }
-      events.forEach(evId=>{
-        const song={id:uid(),title:single?title:fileTitle(it.file.name),file:{...ref},event:evId,startAt,duration:effectiveDur};
-        if(GOAL_SIDE[evId]&&tagIds.length) song.teams=[...tagIds];
+      const evs=single?events:EVENT_DEFS.map(d=>d.id).filter(id=>it.events.has(id));
+      const tags=single?tagIds:teams.map(t=>t.id).filter(id=>it.teams.has(id));
+      evs.forEach(evId=>{
+        const song={id:uid(),title:single?title:it.title,file:{...ref},event:evId,startAt,duration:effectiveDur};
+        if(GOAL_SIDE[evId]&&tags.length) song.teams=[...tags];
         songs.push(song);
+        usedEvents.add(evId); if(GOAL_SIDE[evId]&&tags.length) anyTags=true;
       });
       added.push({file:it.file,key:songKey({file:ref})});
     }
   } finally{ asmAdding=false; }
   if(failed) showToast(`⚠ ${failed} file${failed!==1?'s':''} could not be stored — is the device's storage full?`,6000);
   if(!added.length) return;
-  events.forEach(e=>{ delete eventQueues[e]; delete eventQueuePos[e]; });
-  if(tagIds.length) invalidateGoalQueues();
+  usedEvents.forEach(e=>{ delete eventQueues[e]; delete eventQueuePos[e]; });
+  if(anyTags) invalidateGoalQueues();
   save();renderSongTable();buildEventButtons();refreshAllPeeks();
-  if(!failed) showToast(single?`✓ Added "${title}" to ${events.length} event${events.length>1?'s':''}`:`✓ Added ${added.length} songs to ${events.length} event${events.length>1?'s':''}`);
+  if(!failed) showToast(single?`✓ Added "${title}" to ${events.length} event${events.length>1?'s':''}`:`✓ Added ${added.length} songs`);
   measureNewFiles(added);   // loudness, in the background
   asmStopHead(); asmResetLocal(); asmShowPreviewMode('yt');
   document.getElementById('asm-preview-pane').style.display='none';

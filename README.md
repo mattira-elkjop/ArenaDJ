@@ -80,7 +80,7 @@ Go to **Settings → + ADD SONG**. Search YouTube directly (requires a free API 
 
 ### Your own music files
 
-**Settings → + ADD SONG → 📁 From this device.** Pick one file to set its start and end with the clip scrubber, or several to add them in one go.
+**Settings → + ADD SONG → 📁 From this device.** Pick one file to set its start and end with the clip scrubber, or several to add them in one go — tap songs in the list to select them and tick their buttons/teams, so each song gets its own buttons before it's added.
 
 - **Chrome or Edge on a computer:** choose your music folder once. Songs are read from that folder when played; nothing is copied and the files are never modified (start, end and fades are settings). After a browser restart you may need to click *Allow* once at the top of the page.
 - **Phones, iPads, Safari, Firefox:** these browsers can't keep links to files, so the app stores a copy in the browser's own storage on that device. On iPhone/iPad, use the Home Screen app (Safari erases site storage after 7 days without a visit in a normal tab).

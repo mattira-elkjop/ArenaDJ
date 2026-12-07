@@ -374,6 +374,21 @@ with sync_playwright() as p:
     pg.evaluate("()=>asmConfirmAdd()"); pg.wait_for_timeout(1500)
     r = pg.evaluate("songs.filter(s=>s.file&&s.event==='goal_home').map(s=>[s.title,s.startAt,s.duration,s.file.gainDb])")
     check(f"files: several files at once are added in one go ({r})", bulk and len(r) == 2 and all(x[1] == 0 and x[2] == 0 for x in r) and any(x[0] == "Quiet One" and x[3] == 0 for x in r))
+    # several files: tag each song with its own buttons/teams before adding
+    pg.evaluate("()=>{teams=[{id:'t_b',name:'Bulk IF'}];save();openAddSongModal();asmSwitchTab('file');asmFilesChosen([__wav(3,0.3,'Int A.wav'),__wav(3,0.3,'Goal B.wav'),__wav(3,0.3,'Hit C.wav')]);}")
+    pg.wait_for_timeout(200)
+    pill = lambda ev: pg.click(f"#asm-event-checks .event-check-pill:has(input[value={ev}])")
+    pg.click("text=Select none"); pg.click(".asm-bulk-row >> nth=0"); pill("intermission")
+    pg.click(".asm-bulk-row >> nth=0"); pg.click(".asm-bulk-row >> nth=1"); pill("goal_home")
+    pg.click("#asm-team-checks label:has-text('Bulk IF')")
+    pg.click("text=Select all")
+    mixed = pg.evaluate("[...document.querySelectorAll('#asm-event-checks .event-check-pill.mixed input')].map(i=>i.value).sort().join()")
+    pg.evaluate("()=>asmConfirmAdd()"); pg.wait_for_timeout(300)
+    refused = pg.evaluate("asmBulkItems && asmBulkItems.map(i=>i.sel).join()")
+    pill("hit"); pg.evaluate("()=>asmConfirmAdd()"); pg.wait_for_timeout(1200)
+    r = pg.evaluate("['Int A','Goal B','Hit C'].map(t=>songs.filter(s=>s.title===t&&s.file).map(s=>s.event+(s.teams?':'+s.teams.join('+'):'')).join('|'))")
+    check(f"files: several files get their own buttons/teams before adding (mixed={mixed}, refused={refused}, {r})",
+          mixed == "goal_home,intermission" and refused == "false,false,true" and r == ["intermission", "goal_home:t_b", "hit"])
     # playback: YouTube song, then a file song (YouTube stops), start point, fades through the gain node
     pg.evaluate("()=>{globalConfig.fadeInDuration=0;playSong(songs.find(s=>s.videoId&&s.event==='intermission'),'intermission');}")
     pg.evaluate("()=>playSong(songs.find(s=>s.title==='Loud Song'),'intermission')"); pg.wait_for_timeout(1200)
