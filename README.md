@@ -36,7 +36,7 @@ It runs entirely in the browser. No installation, no server, no account required
 - **Shuffle queues** — each event cycles in shuffled order, no repeats until the pool is exhausted
 - **Up Next picker** — see and re-roll the next song per event without interrupting what's playing
 - **Configurable fades** — set fade-in and fade-out durations globally
-- **Hide buttons** — Arrange mode lets you hide buttons you don't need (songs are kept), bring them back from a Hidden tray, and insert rows anywhere
+- **Hide and arrange buttons** — on phones and computers: swap buttons, hide the ones you don't need (songs are kept), bring them back from a Hidden tray; on computers also columns, sizes and rows anywhere
 - **Setups** — several complete playlists on one device (e.g. "Junior games" with 3 buttons, "Men's series" with all 11), switched from the Live page; each has its own songs, visible buttons, layout, names and timings
 - **Import / Export** — back up a setup (or all setups in one file) to JSON and restore on any device
 - **Default library from repo** — the built-in song library lives in `arena-dj-settings.json` so it can be updated without touching the app code
@@ -59,7 +59,7 @@ Works best in Chrome on desktop or Android. On iPhone, use Safari and "Add to Ho
 
 Press any event button to start playing from that event's shuffled queue. Left edge of a button = replay current song. Right edge = skip to next. Middle = play/pause.
 
-**⊞ Arrange** (computer): drag buttons to move them, **Hide** buttons you don't need, drag hidden ones back from the *Hidden buttons* strip, and add rows anywhere with **+ Row here**.
+**Arrange** (Settings → ⊞ Arrange Buttons, on phone or computer; or ⊞ Arrange on the Live page on a computer): tap one button then another to swap them (or drag, on a computer), **Hide** buttons you don't need, and tap hidden ones in the *Hidden buttons* strip to bring them back. On a computer you can also set columns/sizes and add rows anywhere with **+ Row here**.
 
 **Setups:** Settings → ☰ Setups creates more playlists (copy of the current one, empty, or the built-in library). With two or more, a *Setup ▾* menu appears on the Live page. Teams, shortcuts and the API key are shared by all setups.
 

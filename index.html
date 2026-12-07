@@ -841,6 +841,10 @@ input[type=number]{width:84px}
 }
 .arrange-hide svg{width:14px;height:14px}
 .arrange-hide:hover{color:var(--text);border-color:var(--red);background:rgba(0,0,0,.6)}
+/* Tap-to-swap selection (arrange mode, all devices) */
+.event-btn.arrange-mode{cursor:pointer}
+.event-btn.arrange-selected{outline:3px solid var(--team-accent);outline-offset:-3px;box-shadow:0 0 0 4px rgba(200,232,255,.15)}
+.event-btn.arrange-mode .up-next-strip{pointer-events:none;opacity:.5}
 /* Empty cells are only drawn while arranging */
 .layout-empty-cell.idle{border-color:transparent}
 
@@ -1296,7 +1300,16 @@ input[type=number]{width:84px}
 
   .layout-row{display:contents}
   .layout-row-grid{display:contents}
-  .layout-row-controls,.layout-arrange-bar,.arrange-toggle-btn,.layout-add-row-wrap{display:none!important}
+  .layout-row-controls,.arrange-toggle-btn,.layout-add-row-wrap{display:none!important}
+  /* Phone arrange mode: hint + Done bar, hidden-buttons tray; tap-to-swap instead of drag */
+  .layout-arrange-bar{padding:8px 10px;gap:10px;position:sticky;top:0;z-index:20;background:var(--surface)}
+  .layout-arrange-hint{font-size:12px;line-height:1.4}
+  .layout-arrange-bar .btn{padding:10px 16px;flex-shrink:0}
+  .layout-hidden-tray{padding:8px 10px;gap:6px}
+  .lht-label{flex:1 1 100%}
+  .lht-ghost{padding:8px 12px;font-size:13px}
+  .event-btn.arrange-mode .arrange-hide{top:auto;bottom:0;left:0;right:0;justify-content:center;border-radius:0 0 7px 7px;padding:0;height:100%;max-height:var(--strip-h,34px);font-size:12px;background:rgba(0,0,0,.55);border:none;border-top:1px solid var(--border)}
+  .event-btn.arrange-mode .up-next-strip{visibility:hidden}
   .empty-lib-banner{flex-wrap:wrap;margin:8px 10px 0;padding:10px 12px;font-size:13px;gap:8px 10px}
   /* Only a few buttons shown (others hidden): let them grow to fill the screen, bigger thumb targets */
   .events-layout.few-btns{flex:1 1 auto !important;grid-auto-rows:minmax(0,1fr) !important;align-content:stretch !important}
@@ -1370,6 +1383,8 @@ input[type=number]{width:84px}
   .up-next-strip{min-height:20px}
   .up-next-title{font-size:9px}
   .empty-lib-banner{margin:6px 10px 0;padding:6px 12px;font-size:12px}
+  .event-btn.arrange-mode .arrange-hide{top:auto;bottom:0;left:0;right:0;justify-content:center;border-radius:0 0 7px 7px;padding:0;height:100%;max-height:var(--strip-h,26px);font-size:12px;background:rgba(0,0,0,.55);border:none;border-top:1px solid var(--border)}
+  .event-btn.arrange-mode .up-next-strip{visibility:hidden}
   .empty-lib-banner .elb-icon{display:none}
 }
 </style>
@@ -1446,7 +1461,7 @@ input[type=number]{width:84px}
     <button class="arrange-toggle-btn kbd-section-mobile-hide" id="arrange-toggle-btn" onclick="toggleArrangeMode()" title="Arrange event buttons">⊞ Arrange</button>
   </div>
   <div class="layout-arrange-bar" id="layout-arrange-bar" style="display:none">
-    <span class="layout-arrange-hint">Drag buttons to move them · Set columns and size per row · <strong>Hide</strong> takes a button off the Live page (its songs are kept) · <strong>+ Row here</strong> adds a row anywhere</span>
+    <span class="layout-arrange-hint" id="layout-arrange-hint">Drag buttons to move them · Set columns and size per row · <strong>Hide</strong> takes a button off the Live page (its songs are kept) · <strong>+ Row here</strong> adds a row anywhere</span>
     <button class="btn btn-primary btn-sm" onclick="saveLayout()">✓ DONE</button>
   </div>
   <div class="layout-hidden-tray" id="layout-hidden-tray" style="display:none"></div>
@@ -1497,7 +1512,7 @@ input[type=number]{width:84px}
 
     <!-- Search / filter / sort toolbar -->
     <div class="lib-toolbar">
-      <div class="lib-search"><input type="text" id="lib-search" placeholder="🔍 Search songs..." oninput="renderSongTable()" style="width:100%;min-width:unset"></div>
+      <div class="lib-search"><input type="text" id="lib-search" placeholder="🔍 Search songs..." autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" oninput="renderSongTable()" style="width:100%;min-width:unset"></div>
       <div class="lib-filter-wrap">
         <button class="lib-filter-btn" id="lib-filter-btn" onclick="toggleFilterDropdown()">
           Filter by Event <span class="lib-filter-badge" id="lib-filter-badge" style="display:none"></span> ▾
@@ -1546,6 +1561,11 @@ input[type=number]{width:84px}
         <div class="stc-icon">☰</div>
         <div class="stc-label">Setups</div>
         <div class="stc-hint" id="setups-card-hint">Different playlists per series</div>
+      </div>
+      <div class="settings-tool-card" onclick="startArrangeFromSettings()">
+        <div class="stc-icon">⊞</div>
+        <div class="stc-label">Arrange Buttons</div>
+        <div class="stc-hint">Move, hide or show buttons</div>
       </div>
       <div class="settings-tool-card" onclick="openPlaybackModal()">
         <div class="stc-icon">⚙</div>
@@ -1631,12 +1651,13 @@ input[type=number]{width:84px}
       <div class="help-h3">Up Next</div>
       <p>The bottom strip shows the next queued song. Click <strong>⟳</strong> to re-roll to a different random song without affecting what's currently playing.</p>
       <div class="help-h3">Fewer Buttons: Hide, Move, Add Rows</div>
-      <p>On a computer, click <strong>⊞ Arrange</strong> (top right of the Live page). Then:</p>
+      <p>Open Arrange mode: <strong>Settings → ⊞ Arrange Buttons</strong> (phone or computer), or <strong>⊞ Arrange</strong> at the top right of the Live page on a computer. Music doesn't play while arranging. Then:</p>
       <ul>
+        <li><strong>Move:</strong> tap a button, then tap another, and they swap places. On a computer you can also drag buttons.</li>
         <li><strong>Hide</strong> (on each button) takes a button off the Live page. Its songs are kept, and its keyboard shortcut is switched off while it's hidden.</li>
-        <li><strong>Hidden buttons</strong> (the strip at the top) lists what you've hidden. Drag one back onto the grid, or click it to put it in the first free spot.</li>
-        <li>Drag buttons to move them, set columns and size per row, and use <strong>+ Row here</strong> to add a row anywhere, between existing rows too.</li>
-        <li>Click <strong>✓ Done</strong> to save. Phones show the same buttons in the same order, and a few buttons get bigger to fill the screen.</li>
+        <li><strong>Hidden buttons</strong> (the strip at the top) lists what you've hidden. Tap one to bring it back; on a computer you can also drag it to a spot.</li>
+        <li><strong>Computer only:</strong> set columns and size per row, and use <strong>+ Row here</strong> to add a row anywhere.</li>
+        <li>Tap <strong>✓ Done</strong> to save. Phone and computer share the same order and hidden buttons. On a phone, a few buttons get bigger to fill the screen.</li>
       </ul>
       <div class="help-h3">Keyboard Shortcuts</div>
       <div class="help-kbd-grid" id="help-kbd-grid"></div>
@@ -1833,7 +1854,7 @@ input[type=number]{width:84px}
       <div class="asm-form">
         <div class="asm-form-row">
           <label class="asm-label">Title</label>
-          <input type="text" id="asm-title" class="asm-input" placeholder="Song title" autocomplete="off">
+          <input type="text" id="asm-title" class="asm-input" placeholder="Song title" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
         </div>
         <div class="asm-form-row">
           <label class="asm-label">Assign to Events</label>
@@ -2042,7 +2063,7 @@ input[type=number]{width:84px}
       <div id="setups-list"></div>
       <div class="setup-section-label">New setup</div>
       <div class="setup-new">
-        <input type="text" id="setup-new-name" placeholder="Name, e.g. Junior games" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();createSetup();}">
+        <input type="text" id="setup-new-title" placeholder="e.g. Junior games" aria-label="New setup" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" onkeydown="if(event.key==='Enter'){event.preventDefault();createSetup();}">
         <select id="setup-new-from" aria-label="Start from">
           <option value="copy">Start as a copy of the current setup</option>
           <option value="empty">Start empty (no songs)</option>
@@ -2067,9 +2088,9 @@ input[type=number]{width:84px}
       <button class="asm-close" onclick="closeExportNameModal()">✕</button>
     </div>
     <div class="settings-modal-body">
-      <label class="cfg-label" for="export-name-input" style="display:block;margin-bottom:8px">File name</label>
+      <label class="cfg-label" for="export-file-input" style="display:block;margin-bottom:8px">Save as</label>
       <div style="display:flex;align-items:center;gap:6px">
-        <input type="text" id="export-name-input" autocomplete="off" spellcheck="false" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmExportDownload();}">
+        <input type="text" id="export-file-input" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" spellcheck="false" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmExportDownload();}">
         <span style="color:var(--text-muted);font-family:monospace;font-size:13px">.json</span>
       </div>
       <p class="settings-modal-note" style="margin-top:10px">Saved to your Downloads folder. Tip: in Chrome or Edge on a computer you get a full "Save as" window instead.</p>
@@ -2092,7 +2113,7 @@ input[type=number]{width:84px}
       <p class="settings-modal-note" style="margin-bottom:12px">Add the teams that play in your arena. Then tag goal songs with a team (edit the song in the library). On game day, pick Home and Away on the Live page — each goal button plays that team's songs, or the generic goal songs if no team is picked.</p>
       <div id="teams-list"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
-        <input type="text" id="teams-new-name" placeholder="New team name" autocomplete="off" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();addTeam();}">
+        <input type="text" id="teams-new-entry" placeholder="New team, e.g. Malax IF" aria-label="New team" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();addTeam();}">
         <button class="btn btn-primary" onclick="addTeam()">+ ADD</button>
       </div>
     </div>
@@ -2854,9 +2875,10 @@ function makeEventBtn(id){
       <button class="shuffle-next-btn" title="Shuffle next song" onclick="event.stopPropagation();shuffleNext('${id}')">⟳</button>
       <div class="up-next-dropdown" id="upnext-dd-${id}"></div>
     </div>`;
-  btn.querySelector('.zone-left').addEventListener('click',e=>{e.stopPropagation();handleZoneLeft(id);});
-  btn.querySelector('.zone-right').addEventListener('click',e=>{e.stopPropagation();handleZoneRight(id);});
-  btn.querySelector('.zone-mid').addEventListener('click',e=>{e.stopPropagation();handleMidClick(id);});
+  btn.querySelector('.zone-left').addEventListener('click',e=>{e.stopPropagation();if(arrangeMode)return handleArrangeTap(id);handleZoneLeft(id);});
+  btn.querySelector('.zone-right').addEventListener('click',e=>{e.stopPropagation();if(arrangeMode)return handleArrangeTap(id);handleZoneRight(id);});
+  btn.querySelector('.zone-mid').addEventListener('click',e=>{e.stopPropagation();if(arrangeMode)return handleArrangeTap(id);handleMidClick(id);});
+  btn.addEventListener('click',e=>{ if(arrangeMode&&!e.target.closest('.arrange-hide,.arrange-handle')){e.stopPropagation();handleArrangeTap(id);} });
   addSwipeGesture(btn,id);
   const strip=btn.querySelector('.up-next-strip');
   if(strip) strip.addEventListener('click',e=>{
@@ -2890,6 +2912,7 @@ function buildEventButtons(){
         const btn=makeEventBtn(id);
         if(!btn) return;
         btn.dataset.ri=ri; btn.dataset.ci=ci;
+        if(arrangeMode){btn.classList.add('arrange-mode');btn.appendChild(makeHideBtn(id));if(arrangeSel===id)btn.classList.add('arrange-selected');}
         layout.appendChild(btn);
       });
     });
@@ -2899,11 +2922,11 @@ function buildEventButtons(){
 
     // Update arrange/add-row bar visibility
     const arrangeBar=document.getElementById('layout-arrange-bar');
-    if(arrangeBar) arrangeBar.style.display='none';
+    if(arrangeBar) arrangeBar.style.display=arrangeMode?'flex':'none';
     const addWrap=document.getElementById('layout-add-row-wrap');
     if(addWrap) addWrap.style.display='none';
-    const tray=document.getElementById('layout-hidden-tray');
-    if(tray) tray.style.display='none';
+    updateArrangeHint(true);
+    renderHiddenTray();
     buildKbdHintStrip();
     return; // skip desktop layout
   }
@@ -2961,13 +2984,8 @@ function buildEventButtons(){
         handle.textContent='⠿';
         handle.title='Drag to move';
         btn.appendChild(handle);
-        const hide=document.createElement('button');
-        hide.className='arrange-hide';hide.type='button';
-        hide.title='Hide this button from the Live page (its songs are kept). Bring it back from Hidden buttons.';
-        hide.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hide';
-        hide.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();layoutHideEvent(id);});
-        hide.addEventListener('mousedown',e=>e.stopPropagation());
-        btn.appendChild(hide);
+        btn.appendChild(makeHideBtn(id));
+        if(arrangeSel===id) btn.classList.add('arrange-selected');
         wireDrag(btn,ri,ci);
       }
       if(arrangeMode) wireDropTarget(btn,ri,ci);
@@ -2985,6 +3003,7 @@ function buildEventButtons(){
   if(addWrap) addWrap.style.display=arrangeMode&&!isMobile?'flex':'none';
   const arrangeBar=document.getElementById('layout-arrange-bar');
   if(arrangeBar) arrangeBar.style.display=arrangeMode&&!isMobile?'flex':'none';
+  updateArrangeHint(false);
   renderHiddenTray();
 
   buildKbdHintStrip();
@@ -3002,6 +3021,7 @@ function toggleArrangeMode(){
   buildEventButtons();
 }
 function saveLayout(){
+  arrangeSel=null;
   layoutConfig=[...getLayout()];
   save();
   arrangeMode=false;
@@ -3051,6 +3071,41 @@ function layoutAddRow(){
   // Scroll to bottom
   document.getElementById('events-layout').scrollTop=99999;
 }
+let arrangeSel=null; // tap-to-swap: the first button tapped
+function makeHideBtn(id){
+  const hide=document.createElement('button');
+  hide.className='arrange-hide';hide.type='button';
+  hide.title='Hide this button from the Live page (its songs are kept). Bring it back from Hidden buttons.';
+  hide.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hide';
+  hide.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(arrangeSel===id)arrangeSel=null;layoutHideEvent(id);});
+  hide.addEventListener('mousedown',e=>e.stopPropagation());
+  hide.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  return hide;
+}
+// In arrange mode a tap/click on a button never plays: first tap selects, second tap swaps the two.
+function handleArrangeTap(id){
+  if(!arrangeSel){arrangeSel=id;}
+  else if(arrangeSel===id){arrangeSel=null;}
+  else{
+    const ly=editableLayout();let a=null,b=null;
+    ly.forEach((r,ri)=>r.cells.forEach((c,ci)=>{if(c===arrangeSel)a=[ri,ci];if(c===id)b=[ri,ci];}));
+    if(a&&b){ly[a[0]].cells[a[1]]=id;ly[b[0]].cells[b[1]]=arrangeSel;}
+    arrangeSel=null;
+  }
+  buildEventButtons();
+}
+function updateArrangeHint(touch){
+  const h=document.getElementById('layout-arrange-hint');if(!h)return;
+  if(arrangeSel){h.innerHTML=`<strong>${esc(getEventLabel(arrangeSel))}</strong> selected: tap another button to swap places, or tap it again to cancel.`;return;}
+  h.innerHTML=touch
+    ?'Tap a button, then another, to swap them · <strong>Hide</strong> takes a button off the Live page (songs kept) · tap a hidden one to bring it back'
+    :'Drag buttons to move them (or click one, then another, to swap) · Set columns and size per row · <strong>Hide</strong> takes a button off the Live page (its songs are kept) · <strong>+ Row here</strong> adds a row anywhere';
+}
+function startArrangeFromSettings(){
+  switchPage('live');
+  if(!arrangeMode) toggleArrangeMode();
+  const bar=document.getElementById('layout-arrange-bar'); if(bar) bar.scrollIntoView({block:'nearest'});
+}
 function layoutInsertRow(ri){
   const ly=editableLayout();
   ly.splice(ri,0,{cols:4,size:'M',cells:[null,null,null,null]});
@@ -3085,13 +3140,13 @@ function showAllButtons(){ layoutConfig=null; save(); buildEventButtons(); refre
 let dragHiddenId=null;
 function renderHiddenTray(){
   const tray=document.getElementById('layout-hidden-tray');if(!tray)return;
-  const isMobile=window.innerWidth<=640||(window.innerHeight<=500&&window.innerWidth<=900);
-  if(!arrangeMode||isMobile){tray.style.display='none';return;}
+  if(!arrangeMode){tray.style.display='none';return;}
+  const touch=window.innerWidth<=640||(window.innerHeight<=500&&window.innerWidth<=900);
   tray.style.display='flex';
   const hidden=hiddenEventIds();
   tray.innerHTML='<span class="lht-label">Hidden buttons</span>'+(hidden.length
-    ? hidden.map(id=>`<button type="button" class="lht-ghost" draggable="true" data-eid="${id}" style="--ghost-color:${getPillColor(id)}" title="Drag onto the grid, or click to put it back in the first free spot">${esc(getEventLabel(id))}${getEventSub(id)?`<small>${esc(getEventSub(id))}</small>`:''}</button>`).join('')
-    : '<span class="lht-empty">None. Click <strong>Hide</strong> on a button, or drag a button here, to take it off the Live page.</span>');
+    ? hidden.map(id=>`<button type="button" class="lht-ghost" draggable="true" data-eid="${id}" style="--ghost-color:${getPillColor(id)}" title="Drag onto the grid, or click/tap to put it back in the first free spot">${esc(getEventLabel(id))}${getEventSub(id)?`<small>${esc(getEventSub(id))}</small>`:''}</button>`).join('')
+    : `<span class="lht-empty">None. ${touch?'Tap <strong>Hide</strong> on a button':'Click <strong>Hide</strong> on a button, or drag a button here,'} to take it off the Live page.</span>`);
   tray.querySelectorAll('.lht-ghost').forEach(g=>{
     const id=g.dataset.eid;
     g.addEventListener('click',()=>layoutShowEvent(id));
@@ -3314,6 +3369,7 @@ function addSwipeGesture(el, eid){
   },{passive:true});
 
   el.addEventListener('touchend',e=>{
+    if(arrangeMode)return; // taps arrange, swipes don't skip/replay
     if(e.target.closest('.up-next-strip,.up-next-dropdown'))return;
     const t=e.changedTouches[0];
     const dx=t.clientX-touchStartX;
@@ -3976,14 +4032,14 @@ async function saveJsonFile(json,suggested){
   openExportNameModal();
 }
 function openExportNameModal(){
-  const inp=document.getElementById('export-name-input');
+  const inp=document.getElementById('export-file-input');
   inp.value=(pendingExport?pendingExport.name:defaultExportName()).replace(/\.json$/,'');
   document.getElementById('export-name-modal').classList.add('open');
   setTimeout(()=>{inp.focus();inp.select();},80);
 }
 function closeExportNameModal(){document.getElementById('export-name-modal').classList.remove('open');}
 function confirmExportDownload(){
-  const name=sanitizeFileName(document.getElementById('export-name-input').value);
+  const name=sanitizeFileName(document.getElementById('export-file-input').value);
   const blob=new Blob([pendingExport?pendingExport.json:exportPayload()],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -4118,7 +4174,7 @@ function addSetupAndSwitch(name,snap){
   return id;
 }
 async function createSetup(){
-  const inp=document.getElementById('setup-new-name'); const name=(inp.value||'').trim();
+  const inp=document.getElementById('setup-new-title'); const name=(inp.value||'').trim();
   if(!name){showToast('Give the new setup a name');inp.focus();return;}
   if(setups&&setups.list.some(x=>x.name.toLowerCase()===name.toLowerCase())){showToast('A setup with that name already exists');return;}
   const from=document.getElementById('setup-new-from').value;
@@ -4258,7 +4314,7 @@ function renderSetupsUI(){
     const ly=sanitizeLayout(snap.layoutConfig)||DEFAULT_LAYOUT;
     const nBtns=new Set(ly.flatMap(r=>r.cells.filter(Boolean))).size;
     return `<div class="setup-row${active?' active':''}">
-      <input type="text" value="${esc(x.name)}" maxlength="60" onchange="renameSetup('${x.id}',this.value)" aria-label="Setup name">
+      <input type="text" value="${esc(x.name)}" maxlength="60" onchange="renameSetup('${x.id}',this.value)" aria-label="Setup" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
       <span class="team-row-count">${nSongs} song${nSongs!==1?'s':''} · ${nBtns} button${nBtns!==1?'s':''}</span>
       ${active?'<span class="setup-inuse">In use</span>':`<button class="btn btn-primary btn-sm" onclick="switchSetup('${x.id}')">Use</button>`}
       <button class="btn btn-secondary btn-sm" onclick="exportSetup('${x.id}')" title="Export this setup to a file">↓</button>
@@ -4322,6 +4378,7 @@ function switchPage(pageId){
   const page=document.getElementById(pageId+'-page');
   if(page)page.classList.add('active');
   if(pageId==='help')buildHelpKbdGrid();
+  if(arrangeMode&&pageId!=='live') saveLayout(); // never leave Arrange half-open behind another page
   closeAllDropdowns();
 }
 
@@ -5097,8 +5154,8 @@ function openEventNamesModal(){
           <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block"></span>
           ${def.label}
         </span>
-        <input type="text" id="en-label-${def.id}" class="cf-input" value="${esc(currentLabel)}" placeholder="${esc(def.label)}" autocomplete="off" style="font-size:16px" aria-label="Name">
-        <input type="text" id="en-sub-${def.id}"   class="cf-input" value="${esc(currentSub)}"   placeholder="${def.sub?esc(def.sub):'Subtitle (optional)'}" autocomplete="off" style="font-size:16px" aria-label="Subtitle">`;
+        <input type="text" id="en-label-${def.id}" class="cf-input" value="${esc(currentLabel)}" placeholder="${esc(def.label)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="font-size:16px" aria-label="Button label">
+        <input type="text" id="en-sub-${def.id}"   class="cf-input" value="${esc(currentSub)}"   placeholder="${def.sub?esc(def.sub):'Subtitle (optional)'}" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="font-size:16px" aria-label="Subtitle">`;
     } else {
       // Desktop: 3-column grid
       row.style.cssText='display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
@@ -5107,8 +5164,8 @@ function openEventNamesModal(){
           <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block"></span>
           ${def.label}
         </span>
-        <input type="text" id="en-label-${def.id}" class="cf-input" value="${esc(currentLabel)}" placeholder="${esc(def.label)}" autocomplete="off" style="font-size:13px" aria-label="Name">
-        <input type="text" id="en-sub-${def.id}"   class="cf-input" value="${esc(currentSub)}"   placeholder="${def.sub?esc(def.sub):'Subtitle (optional)'}" autocomplete="off" style="font-size:12px" aria-label="Subtitle">`;
+        <input type="text" id="en-label-${def.id}" class="cf-input" value="${esc(currentLabel)}" placeholder="${esc(def.label)}" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="font-size:13px" aria-label="Button label">
+        <input type="text" id="en-sub-${def.id}"   class="cf-input" value="${esc(currentSub)}"   placeholder="${def.sub?esc(def.sub):'Subtitle (optional)'}" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="font-size:12px" aria-label="Subtitle">`;
     }
     body.appendChild(row);
   });
@@ -5205,7 +5262,7 @@ function clearMatchup(){
   matchup={home:null,away:null,ts:0};saveMatchup();onMatchupChanged();showToast('Matchup cleared');
 }
 
-function openTeamsModal(){renderTeamsList();document.getElementById('teams-modal').classList.add('open');setTimeout(()=>document.getElementById('teams-new-name')?.focus(),100);}
+function openTeamsModal(){renderTeamsList();document.getElementById('teams-modal').classList.add('open');setTimeout(()=>document.getElementById('teams-new-entry')?.focus(),100);}
 function closeTeamsModal(){document.getElementById('teams-modal').classList.remove('open');}
 function renderTeamsList(){
   const el=document.getElementById('teams-list');if(!el)return;
@@ -5213,13 +5270,13 @@ function renderTeamsList(){
   el.innerHTML=teams.map(t=>{
     const n=teamSongs(t.id).length;
     return `<div class="team-row">
-      <input type="text" value="${esc(t.name)}" onchange="renameTeam('${t.id}',this.value)" aria-label="Team name">
+      <input type="text" value="${esc(t.name)}" onchange="renameTeam('${t.id}',this.value)" aria-label="Team" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
       <span class="team-row-count">${n} goal song${n!==1?'s':''}</span>
       <button class="btn btn-danger btn-sm" onclick="deleteTeam('${t.id}')" title="Delete team">✕</button>
     </div>`;}).join('');
 }
 function addTeam(){
-  const inp=document.getElementById('teams-new-name');const name=(inp.value||'').trim();
+  const inp=document.getElementById('teams-new-entry');const name=(inp.value||'').trim();
   if(!name){showToast('Enter a team name');return;}
   if(teams.some(t=>t.name.toLowerCase()===name.toLowerCase())){showToast('A team with that name already exists');return;}
   teams.push({id:'t_'+uid(),name});inp.value='';

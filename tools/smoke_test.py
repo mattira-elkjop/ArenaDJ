@@ -13,6 +13,8 @@ What it checks:
   * Clear Library empties the songs, keeps other settings, shows the Live-page hint, stays empty after a reload,
     works on a phone, and Reset to Default brings the defaults back
   * hidden buttons (Arrange > Hide): gone from Live page and shortcuts, back from the Hidden tray, survive reload
+  * arranging on a touch phone (from Settings): tap-to-swap, Hide, tap a hidden one back, nothing plays
+    while arranging, order survives reload; click-to-swap on desktop
   * setups: create/switch/reload keep songs, hidden buttons and timings per setup; teams are shared;
     export-all + import-bundle round trip; import-as-new-setup; an interrupted switch repairs itself
 Exit code 0 = all passed.
@@ -149,6 +151,31 @@ with sync_playwright() as p:
           pg.evaluate("document.querySelectorAll('.event-btn').length") == 4 and not pg.evaluate("document.documentElement.scrollWidth>innerWidth"))
     pg.close()
 
+    # 6b. Arrange on a touch phone
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    pg = ctx.new_page(); pg.set_default_timeout(6000); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept()); pg.route("**/*", route)
+    pg.goto(URL); pg.wait_for_timeout(700)
+    pg.evaluate("()=>{document.getElementById('ads-notice')?.classList.add('hidden');window.__f=[];handleMidClick=handleZoneLeft=handleZoneRight=id=>window.__f.push(id);}")
+    order = lambda: pg.evaluate("[...document.querySelectorAll('.event-btn')].map(b=>b.dataset.eid)")
+    pg.tap(".mobile-nav-tab[data-page=settings]"); pg.tap(".settings-tool-card:has-text('Arrange Buttons')"); pg.wait_for_timeout(200)
+    o0 = order()
+    pg.tap("#evtbtn-match_intro .zone-mid"); pg.tap("#evtbtn-goal_away .zone-mid"); o1 = order()
+    swapped = o1.index("goal_away") == o0.index("match_intro") and o1.index("match_intro") == o0.index("goal_away")
+    pg.tap("#evtbtn-hit .arrange-hide"); pg.tap("#evtbtn-warmup .arrange-hide"); pg.tap(".lht-ghost[data-eid=warmup]")
+    hidden = pg.evaluate("hiddenEventIds()"); fired = pg.evaluate("window.__f")
+    overflow = pg.evaluate("document.documentElement.scrollWidth>innerWidth")
+    pg.tap("button:has-text('DONE')"); o2 = order(); pg.reload(); pg.wait_for_timeout(700)
+    check(f"phone arrange: swap {swapped}, hidden {hidden}, nothing played {fired == []}, kept after reload",
+          swapped and hidden == ["hit"] and fired == [] and not overflow and order() == o2 and len(o2) == 10 and not errs)
+    ctx.close()
+    pg, errs = open_page(b, 1440, 900)
+    pg.click("#arrange-toggle-btn"); o0 = order()
+    pg.click("#evtbtn-timeout .zone-mid"); pg.click("#evtbtn-final .zone-mid"); o1 = order()
+    check("desktop arrange: click one button, then another, swaps them",
+          o1.index("timeout") == o0.index("final") and o1.index("final") == o0.index("timeout") and not errs)
+    pg.close()
+
     # 7. Setups
     pg, errs = open_page(b, 1440, 900)
     S = lambda: pg.evaluate("""()=>({n:songs.length, btns:document.querySelectorAll('.event-btn').length, dur:globalConfig.defaultDuration,
@@ -157,7 +184,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{teams=[{id:'t_a',name:'Team A'}];songs.find(s=>s.event==='goal_home').teams=['t_a'];globalConfig.defaultDuration=60;save();}")
     pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
     pg.evaluate("()=>openSetupsModal()")
-    pg.fill("#setup-new-name", "Junior"); pg.select_option("#setup-new-from", "copy"); pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200)
+    pg.fill("#setup-new-title", "Junior"); pg.select_option("#setup-new-from", "copy"); pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200)
     pg.evaluate("()=>{['match_intro','warmup','final','pp_home','box_home','timeout','hit','maintenance'].forEach(layoutHideEvent);saveLayout();globalConfig.defaultDuration=30;save();}")
     j = S()
     pg.evaluate("()=>switchSetup(setups.list[0].id)"); m = S()
@@ -167,7 +194,7 @@ with sync_playwright() as p:
     pg.select_option("#setup-select", label="Junior"); pg.wait_for_timeout(200)
     pg.reload(); pg.wait_for_timeout(700); r = S()
     check("setups: active setup and its hidden buttons survive reload; teams shared", r["name"] == "Junior" and r["btns"] == 3 and r["teams"] == 1 and r["dur"] == 30)
-    pg.evaluate("()=>openSetupsModal()"); pg.fill("#setup-new-name", "Blank"); pg.select_option("#setup-new-from", "empty")
+    pg.evaluate("()=>openSetupsModal()"); pg.fill("#setup-new-title", "Blank"); pg.select_option("#setup-new-from", "empty")
     pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(700); r = S()
     check("setups: an empty setup stays empty after reload", r["name"] == "Blank" and r["n"] == 0 and r["count"] == 3)
     # export all -> wipe -> import bundle
