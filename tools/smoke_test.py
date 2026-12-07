@@ -14,12 +14,16 @@ What it checks:
     works on a phone, and Reset to Default brings the defaults back
   * hidden buttons (Arrange > Hide): gone from Live page and shortcuts, back from the Hidden tray, survive reload
   * Teams window: search/add library songs to a team (non-goal songs become a tagged Home goal copy), remove,
-    "+ Add a new song from YouTube" opens pre-filled and returns to the Teams window
+    "+ Add a new song" opens pre-filled and returns to the Teams window
   * arranging on a touch phone (from Settings): tap-to-swap, Hide, tap a hidden one back, nothing plays
     while arranging, order survives reload; click-to-swap on desktop
   * setups: create/switch/reload keep songs, hidden buttons and timings per setup; teams are shared;
     export-all + import-bundle round trip; import-as-new-setup; an interrupted switch repairs itself
   * undo (no confirm dialogs) for deleting a song, Clear Library, a team (tags in every setup) and a setup
+  * music files (v10): add one (preview, clip, title) or several, stored copy, playback from the start point,
+    YouTube stops, gain fades, pause/resume/stop, loudness, missing file ⚠ + relink, offline prefers files,
+    export/import of file references, team copy, clean-up of unused copies, phone layout;
+    music-folder mode with a simulated folder: play from the folder, Allow notice, find moved files by name
   * game-day safety: offline and storage-full notices, wake lock + leave warning while playing,
     backup age, iPhone Safari "add to Home Screen" notice
 Exit code 0 = all passed.
@@ -59,7 +63,8 @@ def open_page(browser, w, h):
 
 with sync_playwright() as p:
     # CHROMIUM_PATH: use an already-installed Chromium (e.g. when the pip playwright version has no matching browser)
-    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,
+                         args=["--autoplay-policy=no-user-gesture-required"])  # music-file playback without a real tap
 
     # 1. Init + layout on three viewports
     for name, (w, h) in {"desktop": (1440, 900), "phone portrait": (390, 844), "phone landscape": (844, 390)}.items():
@@ -213,7 +218,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{window.__f=0;handleMidClick=()=>window.__f++;}")
     pg.fill("#tsp-search-t_a", ""); pg.type("#tsp-search-t_a", "gwic", delay=10)
     pg.click(".team-songs-panel .tsp-row button.btn-danger >> nth=0"); removed = pg.evaluate("teamSongs('t_a').length")
-    pg.click("button:has-text('+ Add a new song from YouTube')")
+    pg.click("button:has-text('+ Add a new song')")
     pre = pg.evaluate("({ev:getCheckedEvents('asm-event-checks'),team:[...document.querySelectorAll('#asm-team-checks input:checked')].map(i=>i.value)})")
     pg.evaluate("()=>closeAddSongModal()"); pg.wait_for_timeout(100)
     back = pg.evaluate("document.getElementById('teams-modal').classList.contains('open')&&!!document.getElementById('tsp-search-t_a')")
@@ -265,7 +270,7 @@ with sync_playwright() as p:
     check(f"setups: bundle import adds {names}, Junior keeps 3 buttons, 30 s, team tag", names == ["Main", "Main (2)", "Junior", "Blank"] and r["btns"] == 3 and r["dur"] == 30 and tagged == 1)
     pg.evaluate("()=>openSetupsModal()")
     pg.set_input_files('#setups-modal input[type=file]', single_path); pg.wait_for_timeout(400); r = S()
-    check(f"setups: import as new setup -> '{r['name']}'", r["name"] == "Junior (2)" and r["btns"] == 3 and json.loads(out1["j"])["version"] == 9)
+    check(f"setups: import as new setup -> '{r['name']}'", r["name"] == "Junior (2)" and r["btns"] == 3 and json.loads(out1["j"])["version"] == 10)
     # interrupted switch: a snapshot for the active setup wins on load
     pg.evaluate("()=>{LS.setItem('arenaDJ_setup_'+setups.active, JSON.stringify({songs:[{id:'x1',title:'Healed',videoId:'abcdefghijk',event:'intermission',startAt:0,duration:0}],layoutConfig:null,eventNames:{},playback:{}}));}")
     pg.reload(); pg.wait_for_timeout(700)
@@ -337,6 +342,130 @@ with sync_playwright() as p:
     after = pg.evaluate("document.getElementById('io-backup-age').textContent")
     check(f"backup age: '{before}' -> '{after}'", before == "No backup yet" and after == "Last backup: today")
     check("safety: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
+    pg.close()
+    # 11. Music files from this device (v10): add (copy path), bulk add, playback + fades, loudness,
+    #     missing files + relink, offline prefers files, export/import, phone layout
+    pg, errs = open_page(b, 1440, 900)
+    pg.evaluate(r"""()=>{
+      window.__wav=(secs,amp,name)=>{const sr=8000,n=sr*secs,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+        const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+        w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+        v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+        for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*440*i/sr)*amp*32767),true);
+        return new File([buf],name,{type:'audio/wav'});};
+      window.__ytCalls=[];ytReady=true;
+      player={setVolume(){},getVolume(){return 100},loadVideoById(o){__ytCalls.push('load:'+o.videoId)},getCurrentTime(){return 0},getDuration(){return 0},
+              stopVideo(){__ytCalls.push('stop')},pauseVideo(){},playVideo(){},getPlayerState(){return 1},seekTo(){},getVideoData(){return{}}};}""")
+    pg.evaluate("()=>{openAddSongModal({events:['intermission']});asmSwitchTab('file');asmFilesChosen([__wav(12,0.9,'Loud_Song.wav')]);}")
+    pg.wait_for_timeout(500)
+    r = pg.evaluate("({title:document.getElementById('asm-title').value, dur:asmVideoDuration, local:document.getElementById('asm-local-wrap').style.display!=='none', yt:document.getElementById('asm-player-wrap').style.display})")
+    check(f"files: one file opens the preview with its title and length ({r})", r["title"] == "Loud Song" and abs(r["dur"] - 12) < 0.5 and r["local"] and r["yt"] == "none")
+    pg.evaluate("()=>{asmClipStart=3;asmClipEnd=9;}")
+    pg.evaluate("()=>asmConfirmAdd()"); pg.wait_for_timeout(1500)
+    r = pg.evaluate("""async()=>{const s=songs.find(x=>x.title==='Loud Song');if(!s)return null;
+        const blob=await mediaDB.get('blobs',s.file.copy);return {ev:s.event,start:s.startAt,dur:s.duration,copy:!!s.file.copy,blob:blob?blob.size:0,gain:s.file.gainDb,
+        lib:[...document.querySelectorAll('#song-tbody .lib-file')].some(e=>/Loud_Song[.]wav/.test(e.textContent))}}""")
+    check(f"files: added with clip 3 s + 6 s, stored in the browser, shown with 📁, loud file turned down ({r})",
+          r and r["ev"] == "intermission" and r["start"] == 3 and r["dur"] == 6 and r["copy"] and r["blob"] > 1000 and r["lib"] and isinstance(r["gain"], (int, float)) and -11 < r["gain"] < -7)
+    pg.evaluate("()=>{openAddSongModal({events:['goal_home']});asmSwitchTab('file');asmFilesChosen([__wav(6,0.05,'Quiet One.wav'),__wav(6,0.3,'Second.wav')]);}")
+    pg.wait_for_timeout(200)
+    bulk = pg.evaluate("document.getElementById('asm-bulk').style.display!=='none' && /2 music files/.test(document.getElementById('asm-bulk').textContent)")
+    pg.evaluate("()=>asmConfirmAdd()"); pg.wait_for_timeout(1500)
+    r = pg.evaluate("songs.filter(s=>s.file&&s.event==='goal_home').map(s=>[s.title,s.startAt,s.duration,s.file.gainDb])")
+    check(f"files: several files at once are added in one go ({r})", bulk and len(r) == 2 and all(x[1] == 0 and x[2] == 0 for x in r) and any(x[0] == "Quiet One" and x[3] == 0 for x in r))
+    # playback: YouTube song, then a file song (YouTube stops), start point, fades through the gain node
+    pg.evaluate("()=>{globalConfig.fadeInDuration=0;playSong(songs.find(s=>s.videoId&&s.event==='intermission'),'intermission');}")
+    pg.evaluate("()=>playSong(songs.find(s=>s.title==='Loud Song'),'intermission')"); pg.wait_for_timeout(1200)
+    r = pg.evaluate("({st:localEngine.getPlayerState(),t:localEngine.getCurrentTime(),yt:__ytCalls.slice(-1)[0],dbg:localEngine._debug(),scrub:scrubVideoDuration})")
+    check(f"files: plays from its start point, YouTube player stopped, loudness applied ({r['st']}, {r['t']:.1f}s, gain {r['dbg']['gain']})",
+          r["st"] == 1 and 3 <= r["t"] < 5 and r["yt"] == "stop" and 0.2 < r["dbg"]["gain"] < 0.5 and abs(r["scrub"] - 12) < 0.5)
+    pg.evaluate("()=>P().setVolume(50)")
+    half = pg.evaluate("localEngine._debug().gain")
+    pg.evaluate("()=>spacebarAction()"); pg.wait_for_timeout(200)
+    paused = pg.evaluate("isPaused && localEngine.getPlayerState()===2")
+    pg.evaluate("()=>spacebarAction()"); pg.wait_for_timeout(500)
+    check("files: volume fades through the gain node, pause and resume work", 0.1 < half < 0.25 and paused and pg.evaluate("localEngine.getPlayerState()===1 && !isPaused"))
+    pg.evaluate("()=>masterStop()")
+    check("files: Stop stops the music file", pg.evaluate("localEngine.getPlayerState()===-1 && !currentSong"))
+    # missing file → ⚠, notice, skipped by the shuffle; relink by picking the file again
+    pg.evaluate("""()=>{songs.push({id:'mf1',title:'Gone Song',file:{name:'Gone.wav',size:96044,copy:'c_nothere'},event:'timeout',startAt:0,duration:0});save();}""")
+    pg.evaluate("()=>checkLocalFiles()"); pg.wait_for_timeout(400)
+    r = pg.evaluate("({miss:!!missingFiles['file:c_nothere'],note:/can't be found/.test(document.getElementById('sys-notices').textContent),warn:/⚠/.test([...document.querySelectorAll('#song-tbody tr')].find(t=>/Gone Song/.test(t.textContent)).textContent),q:buildQueue('timeout').some(s=>s.id==='mf1')})")
+    check(f"files: a missing file gets ⚠ + 'Find files' notice and the shuffle skips it ({r})", r["miss"] and r["note"] and r["warn"] and not r["q"])
+    pg.evaluate("()=>relinkFromFiles([__wav(6,0.3,'Gone.wav')])"); pg.wait_for_timeout(800)
+    r = pg.evaluate("({miss:Object.keys(missingFiles).length,copy:songs.find(s=>s.id==='mf1').file.copy,note:document.getElementById('sys-notices').textContent.trim()})")
+    check(f"files: picking the file again fixes it ({r['copy']})", r["miss"] == 0 and r["copy"] != "c_nothere" and r["note"] == "")
+    # offline: buttons with both kinds play only music files
+    pg.evaluate("()=>{songs.push({id:'yt_i',title:'YT Int',videoId:'abcdefghijk',event:'intermission',startAt:0,duration:0});}")
+    pg.context.set_offline(True); pg.evaluate("()=>window.dispatchEvent(new Event('offline'))")
+    r = pg.evaluate("[...Array(20)].map(()=>buildQueue('intermission').every(s=>!!s.file)).every(Boolean)")
+    pg.context.set_offline(False); pg.evaluate("()=>window.dispatchEvent(new Event('online'))")
+    check("files: offline, a button with YouTube songs and music files plays only the files", r and pg.evaluate("buildQueue('intermission').some(s=>!!s.videoId)"))
+    # export / import / migration
+    exp = json.loads(pg.evaluate("exportPayload()"))
+    f_song = [x for x in exp["songs"] if x.get("file")]
+    r = pg.evaluate("""()=>{const d=migrateImport({version:10,songs:[
+        {id:'a',title:'ok',event:'hit',file:{name:'a.mp3',size:1,path:'x/a.mp3',junk:1}},
+        {id:'b',title:'bad',event:'hit',file:'nope',videoId:'abcdefghijk'},
+        {id:'c',title:'v9',event:'hit',videoId:'abcdefghijk'}]});return d.songs.map(s=>JSON.stringify(s.file||null));}""")
+    check(f"files: exported as v10 with file references; import keeps good refs, drops bad ones ({r})",
+          exp["version"] == 10 and len(f_song) >= 3 and r == ['{"name":"a.mp3","size":1,"path":"x/a.mp3"}', 'null', 'null'])
+    r = pg.evaluate("""()=>{try{migrateImport({version:11,songs:[]});return 'accepted';}catch(e){return e.message;}}""")
+    check("files: a file from a newer version is refused clearly", "newer" in r)
+    # team panel copy keeps the file; undo + clean-up of copies
+    pg.evaluate("()=>{teams=[{id:'t_f',name:'File FC'}];tagTeamSong(songs.find(s=>s.title==='Loud Song').id,'t_f');}")
+    r = pg.evaluate("songs.filter(s=>s.title==='Loud Song'&&s.event==='goal_home').map(s=>!!(s.file&&s.file.copy&&!s.videoId&&s.teams[0]==='t_f'))")
+    check("files: adding a file song to a team copies the file reference", r == [True])
+    pg.evaluate("""async()=>{await mediaDB.put('blobs','c_orphan',new Blob(['x']));}""")
+    pg.evaluate("()=>cleanUpCopies()"); pg.wait_for_timeout(600)
+    r = pg.evaluate("""async()=>{const k=await mediaDB.keys('blobs');return {orphan:k.includes('c_orphan'),kept:songs.filter(s=>s.file&&s.file.copy).every(s=>k.includes(s.file.copy))}}""")
+    check(f"files: unused copies are cleaned up, used ones kept ({r})", not r["orphan"] and r["kept"])
+    pg.reload(); pg.wait_for_timeout(1200)
+    check("files: music-file songs survive a reload and none are missing", pg.evaluate("songs.filter(s=>s.file).length>=5 && Object.keys(missingFiles).length===0"))
+    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{switchPage('settings');openAddSongModal();asmSwitchTab('file');}"); pg.wait_for_timeout(200)
+    r = pg.evaluate("({o:document.documentElement.scrollWidth>innerWidth,tab:document.getElementById('asm-tab-file').getBoundingClientRect().right<=innerWidth+1,lib:document.querySelectorAll('.song-card .lib-file-icon').length})")
+    check(f"files: phone: Add Song tabs fit, library cards show 📁 ({r})", not r["o"] and r["tab"] and r["lib"] >= 5)
+    check("files: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
+    pg.close()
+    # 12. Music folder mode (Chrome/Edge on a computer), with a simulated folder (real file windows can't be scripted)
+    pg, errs = open_page(b, 1440, 900)
+    fm = pg.evaluate("FOLDER_MODE")
+    pg.evaluate(r"""()=>{
+      const wav=(name)=>{const sr=8000,n=sr*8,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+        w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+        v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+        for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(i/3)*0.2*32767),true);return new File([buf],name,{type:'audio/wav'});};
+      const fileH=(n,f)=>({kind:'file',name:n,getFile:async()=>f});
+      window.fakeDir=(name,tree)=>({kind:'directory',name,perm:'granted',
+        async getDirectoryHandle(n){const t=tree[n];if(!t||t instanceof File)throw new DOMException('x','NotFoundError');return fakeDir(n,t);},
+        async getFileHandle(n){const t=tree[n];if(!(t instanceof File))throw new DOMException('x','NotFoundError');return fileH(n,t);},
+        async *entries(){for(const [n,t] of Object.entries(tree)) yield [n,t instanceof File?fileH(n,t):fakeDir(n,t)];},
+        async queryPermission(){return this.perm;}, async requestPermission(){return this.perm='granted';}});
+      window.__tree={Goals:{'Horn.wav':wav('Horn.wav')},'Other.wav':wav('Other.wav')};
+      musicFolder=fakeDir('Music',__tree); folderPerm='granted';
+      songs.push({id:'p1',title:'Horn',file:{name:'Horn.wav',size:128044,path:'Goals/Horn.wav'},event:'hit',startAt:1,duration:0});
+      songs.push({id:'p2',title:'Moved',file:{name:'Other.wav',size:128044,path:'Old/Other.wav'},event:'hit',startAt:0,duration:0});
+      save(); ytReady=true; player={setVolume(){},getVolume(){return 100},loadVideoById(){},stopVideo(){},getCurrentTime(){return 0},getPlayerState(){return -1}};}""")
+    pg.evaluate("()=>checkLocalFiles()"); pg.wait_for_timeout(300)
+    r = pg.evaluate("({p1:!!missingFiles['file:Goals/Horn.wav'],p2:!!missingFiles['file:Old/Other.wav']})")
+    pg.evaluate("()=>playSong(songs.find(s=>s.id==='p1'),'hit')"); pg.wait_for_timeout(900)
+    check(f"folder: a song in the music folder plays straight from it, a moved one is flagged (folder mode={fm}, {r})",
+          fm and not r["p1"] and r["p2"] and pg.evaluate("localEngine.getPlayerState()===1 && localEngine.getCurrentTime()>=1"))
+    pg.evaluate("()=>masterStop()")
+    pg.evaluate("()=>{musicFolder.perm='prompt';}"); pg.evaluate("()=>refreshFolderPerm()"); pg.wait_for_timeout(200)
+    ask = pg.evaluate("/Allow Arena DJ to read your music folder/.test(document.getElementById('sys-notices').textContent)")
+    pg.evaluate("()=>allowMusicFolder()"); pg.wait_for_timeout(300)
+    check("folder: after a restart it asks once to Allow the folder, then the notice moves on", ask and pg.evaluate("folderPerm==='granted' && !/Allow Arena DJ/.test(document.getElementById('sys-notices').textContent)"))
+    pg.evaluate("()=>{window.showDirectoryPicker=async()=>fakeDir('Music',__tree);}")
+    pg.evaluate("()=>findMissingFiles()"); pg.wait_for_timeout(800)
+    r = pg.evaluate("({path:songs.find(s=>s.id==='p2').file.path,miss:Object.keys(missingFiles).length})")
+    check(f"folder: 'Find files' finds a moved file by name ({r})", r["path"] == "Other.wav" and r["miss"] == 0)
+    pg.evaluate("()=>{switchPage('settings');openAddSongModal();asmSwitchTab('file');}")
+    check("folder: the Add Song file tab shows the music folder", pg.evaluate("/Music folder: Music/.test(document.getElementById('asm-file-hint').textContent) && /Choose music files/.test(document.getElementById('asm-file-btn').textContent)"))
+    check("folder: no page errors", not errs)
     if errs: print("   page errors:", errs[:3])
     pg.close()
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")

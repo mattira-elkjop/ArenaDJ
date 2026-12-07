@@ -524,6 +524,8 @@ input[type=number]{width:84px}
 #toast.has-action.show{pointer-events:auto}
 #toast .toast-action{margin-left:14px;background:none;border:1px solid var(--team-accent);color:var(--team-accent);border-radius:4px;padding:3px 12px;font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
 #toast .toast-action:hover{background:rgba(255,255,255,.08)}
+.lib-file{color:var(--text-muted);font-family:var(--font-ui);font-size:12px;word-break:break-word}
+.lib-file-icon{margin-right:5px;font-size:.9em}
 .io-backup-age{font-family:var(--font-ui);font-size:11px;color:var(--text-muted);letter-spacing:.5px}
 .io-backup-age .stale{color:#e8b64a}
 ::-webkit-scrollbar{width:5px}
@@ -565,6 +567,17 @@ input[type=number]{width:84px}
   transition:color .15s,border-color .15s;margin-bottom:-1px;
 }
 .asm-tab.active{color:var(--ice);border-bottom-color:var(--ice)}
+.asm-file-box{padding:18px 4px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.asm-file-hint{font-family:var(--font-ui);font-size:12px;line-height:1.55;color:var(--text-muted);max-width:640px}
+.asm-file-hint strong{color:var(--text)}
+.asm-file-hint a{color:var(--team-accent);cursor:pointer;text-decoration:underline}
+.asm-local-wrap{padding:14px 20px 0;display:flex;flex-direction:column;gap:8px}
+.asm-local-wrap audio{width:100%;color-scheme:dark}
+.asm-local-name{font-family:var(--font-ui);font-size:13px;color:var(--text);word-break:break-word}
+.asm-bulk{margin:12px 20px 6px;font-family:var(--font-ui);font-size:12px;color:var(--text);max-height:calc(30 * var(--vh));overflow:auto;border:1px solid var(--border);border-radius:6px;padding:8px 12px}
+.asm-bulk-head{font-weight:700;margin-bottom:6px;color:var(--ice)}
+.asm-bulk-row{padding:3px 0;border-top:1px solid rgba(255,255,255,.05);word-break:break-word}
+.asm-bulk-note{color:var(--text-muted);margin-top:6px;line-height:1.5}
 .asm-tab:hover:not(.active){color:var(--text)}
 
 /* Panes */
@@ -1288,7 +1301,8 @@ input[type=number]{width:84px}
   /* Player: fixed 16:9 ratio, full width */
   .asm-player-wrap{margin:10px 0 0;width:100%;border-radius:0}
   /* Tighter padding on small screens */
-  .asm-scrubber-section,.asm-form{padding-left:14px;padding-right:14px}
+  .asm-scrubber-section,.asm-form,.asm-local-wrap{padding-left:14px;padding-right:14px}
+  .asm-bulk{margin-left:14px;margin-right:14px}
   .asm-pane{padding-left:14px;padding-right:14px}
   .asm-actions{padding:10px 14px 14px;gap:8px}
   .asm-actions .btn{flex:1;text-align:center}
@@ -1444,6 +1458,7 @@ input[type=number]{width:84px}
 
 <!-- SYSTEM NOTICES (offline, storage problems, iOS Safari tab) — filled by renderSysNotices() -->
 <div id="sys-notices"></div>
+<input type="file" id="relink-file-input" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac" style="display:none" onchange="relinkFromFiles(this.files)">
 
 <!-- server warning removed — obsolete for GitHub Pages deployment -->
 
@@ -1644,6 +1659,7 @@ input[type=number]{width:84px}
         <ul style="margin-top:8px;margin-bottom:0;padding-left:18px">
           <li><strong style="color:#aecbfa">Recommended:</strong> Sign in to YouTube in this browser with an active <strong style="color:#aecbfa">YouTube Premium</strong> subscription.</li>
           <li><strong style="color:#aecbfa">Note:</strong> The YouTube player is hidden (audio only) — visual ads won't show, but audio ads will play over the PA if they occur.</li>
+          <li><strong style="color:#aecbfa">No ads at all:</strong> use your own music files for the important moments (see <em>Your Own Music Files</em> below).</li>
         </ul>
       </div>
       <p>Sign in to YouTube at any time via the notice banner at the top of the app.</p>
@@ -1653,7 +1669,7 @@ input[type=number]{width:84px}
       <div class="help-h2">Getting Started</div>
       <p>Arena DJ starts with a built-in library of about 150 songs, so you can go live straight away. Make it your own step by step:</p>
       <div class="help-h3">1 — Songs (Settings → Song Library)</div>
-      <p>Click <strong>+ ADD SONG</strong> to open the song browser. You can either search YouTube directly (requires a free API key — see Settings → YouTube API Key) or paste any YouTube URL. Once a video loads, use the <strong>clip scrubber</strong> to set exactly where the song starts and ends, then assign it to one or more events and click <strong>+ ADD TO LIBRARY</strong>. Prefer your own list from zero? Use <strong>✕ Clear Library</strong> first.</p>
+      <p>Click <strong>+ ADD SONG</strong> to open the song browser. You can either search YouTube directly (requires a free API key — see Settings → YouTube API Key) or paste any YouTube URL. Once a video loads, use the <strong>clip scrubber</strong> to set exactly where the song starts and ends, then assign it to one or more events and click <strong>+ ADD TO LIBRARY</strong>. You can also add <strong>music files</strong> (MP3 etc.) from your computer or phone with <strong>📁 From this device</strong>. Prefer your own list from zero? Use <strong>✕ Clear Library</strong> first.</p>
       <div class="help-h3">2 — Timings (Settings → Playback Settings)</div>
       <p>Set how long songs play before moving on (<strong>Default Play Duration</strong> — used for any song without its own clip end), the fade-out and fade-in durations, and the <strong>Announcement Fade</strong> duration. Per-song clip times override the default.</p>
       <div class="help-h3">3 — Buttons, teams and setups (optional)</div>
@@ -1685,7 +1701,7 @@ input[type=number]{width:84px}
         <li><strong>Right edge (⏭)</strong> — Skip to the next song: the current song fades out quickly (1 s), then the next one fades in. Press again during the fade to skip at once.</li>
       </ul>
       <p>When a song reaches its set end, it fades out (<em>Fade Out Duration</em>) and the next song of that button fades in (<em>Fade In Duration</em>), both in Settings → Playback. Switching to another button cuts straight to the new song, so a goal song hits immediately.</p>
-      <p><strong>iPhone and iPad:</strong> Apple doesn't let web pages change the volume of a YouTube video, so fades (including the Announcement Fade) don't work there: songs start and stop at full volume. Use a computer or an Android device if you want fades.</p>
+      <p><strong>iPhone and iPad:</strong> Apple doesn't let web pages change the volume of a YouTube video, so fades (including the Announcement Fade) don't work there for YouTube songs: they start and stop at full volume. Fades do work for your own music files. Use a computer or an Android device if you want fades on YouTube songs.</p>
       <div class="help-h3">Up Next</div>
       <p>The bottom strip shows the next queued song. Click <strong>⟳</strong> to re-roll to a different random song without affecting what's currently playing.</p>
       <div class="help-h3">Fewer Buttons: Hide, Move, Add Rows</div>
@@ -1726,9 +1742,23 @@ input[type=number]{width:84px}
       <div class="help-h3">Editing</div>
       <p>Click <strong>✎</strong> on any row to edit inline — title, URL/video ID, event, start time, duration and, for goal songs, which teams it belongs to — without deleting and re-adding.</p>
       <div class="help-h3">Songs That Won't Play (⚠)</div>
-      <p>If YouTube refuses a video (removed, blocked in your country, or embedding turned off by the uploader), Arena DJ skips to the next song and marks the broken one with <strong>⚠</strong> in the library until you reload the page. Replace it with another upload of the same song. After three failures in a row playback stops, which usually means the internet connection is down.</p>
+      <p>If YouTube refuses a video (removed, blocked in your country, or embedding turned off by the uploader), or a music file can't be found on this device, Arena DJ skips to the next song and marks the broken one with <strong>⚠</strong> in the library until you reload the page. Replace it with another upload of the same song. After three failures in a row playback stops, which usually means the internet connection is down.</p>
       <div class="help-h3">One Song, Multiple Events</div>
       <p>When adding a song you can select multiple events. A separate entry is created per event, so each can have its own clip times. Edit them individually afterwards if needed.</p>
+    </div>
+
+    <div class="help-section">
+      <div class="help-h2">Your Own Music Files (MP3)</div>
+      <p>Songs can also come from music files on your device (MP3, M4A, WAV, OGG, FLAC…), mixed freely with YouTube songs on the same buttons, in setups and as team goal songs. Music files have <strong>no ads</strong>, start instantly, <strong>play without internet</strong>, fade on iPhone too, and loud files are turned down automatically to about the level of YouTube songs.</p>
+      <ul>
+        <li><strong>Add:</strong> Settings → <strong>+ ADD SONG</strong> → <strong>📁 From this device</strong>. Pick one file to set where it starts and ends with the scrubber, or several to add them all at once (change start and length later with ✎ in the library).</li>
+        <li><strong>Computer with Chrome or Edge:</strong> the first time, choose the folder where you keep your music. Arena DJ plays the files straight from that folder: nothing is copied and your files are never changed (start, end and fades are just settings). After the browser restarts you may need to press <strong>Allow</strong> once at the top of the page; choose <em>Allow on every visit</em> if Chrome offers it. Keep the folder on the computer itself, not as “online-only” cloud files.</li>
+        <li><strong>Phones, iPads, Safari and Firefox:</strong> these browsers can't remember where a file is, so Arena DJ keeps a copy of it in the browser on that device. On iPhone and iPad use Arena DJ from the Home Screen, or Safari may erase the copies after a week away.</li>
+        <li><strong>No internet?</strong> Buttons that have both kinds of songs automatically play only the music files until the connection is back.</li>
+        <li><strong>New computer:</strong> ↓ Export lists your songs but doesn't contain the music. Copy your music folder to the new computer, ↑ Import the settings file, then press <strong>Find files</strong> at the top of the page and choose the folder: songs are found by file name, even if you reorganised the folder.</li>
+        <li>A file that can't be found is marked <strong>⚠</strong> and skipped.</li>
+      </ul>
+      <p>Use music you have the right to use (bought downloads, the club's own recordings). Public playback still needs the venue's Teosto and Gramex licences, whatever the source.</p>
     </div>
 
     <div class="help-section">
@@ -1834,6 +1864,7 @@ input[type=number]{width:84px}
     <div class="asm-tabs">
       <button class="asm-tab active" id="asm-tab-search" onclick="asmSwitchTab('search')">🔍 Search YouTube</button>
       <button class="asm-tab" id="asm-tab-url" onclick="asmSwitchTab('url')">⎘ Paste URL</button>
+      <button class="asm-tab" id="asm-tab-file" onclick="asmSwitchTab('file')">📁 From this device</button>
     </div>
 
     <!-- SEARCH PANE -->
@@ -1863,16 +1894,32 @@ input[type=number]{width:84px}
       </div>
     </div>
 
+    <!-- FILE PANE: music files from this device -->
+    <div class="asm-pane" id="asm-pane-file" style="display:none">
+      <div class="asm-file-box">
+        <button class="btn btn-primary" id="asm-file-btn" onclick="asmPickFiles()">📁 Choose music files…</button>
+        <div class="asm-file-hint" id="asm-file-hint"></div>
+        <input type="file" id="asm-file-input" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac" style="display:none" onchange="asmFilesChosen(this.files)">
+      </div>
+    </div>
+
     <!-- PREVIEW PANE (shown after a video is selected) -->
     <div id="asm-preview-pane" style="display:none">
 
       <!-- Inline YouTube player -->
-      <div class="asm-player-wrap">
+      <div class="asm-player-wrap" id="asm-player-wrap">
         <div id="asm-yt-player"></div>
       </div>
+      <!-- Local file preview (music files) -->
+      <div class="asm-local-wrap" id="asm-local-wrap" style="display:none">
+        <div class="asm-local-name" id="asm-local-name"></div>
+        <audio id="asm-audio" controls preload="metadata"></audio>
+      </div>
+      <!-- Several files at once: list instead of player + scrubber -->
+      <div class="asm-bulk" id="asm-bulk" style="display:none"></div>
 
       <!-- Clip scrubber -->
-      <div class="asm-scrubber-section">
+      <div class="asm-scrubber-section" id="asm-scrubber-section">
         <div class="asm-scrubber-labels">
           <span id="asm-scr-start-lbl">Start: 0:00</span>
           <span id="asm-scr-dur-lbl">Duration: 0s</span>
@@ -1894,7 +1941,7 @@ input[type=number]{width:84px}
 
       <!-- Song details form -->
       <div class="asm-form">
-        <div class="asm-form-row">
+        <div class="asm-form-row" id="asm-title-row">
           <label class="asm-label">Title</label>
           <input type="text" id="asm-title" class="asm-input" placeholder="Song title" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
         </div>
@@ -2187,7 +2234,7 @@ input[type=number]{width:84px}
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 // ══════════════════════════════════════════════════
-const CURRENT_VERSION = 9;
+const CURRENT_VERSION = 10;
 // Safe localStorage shim — some browsers (Safari private mode, "block all cookies", kiosk
 // setups) throw on any access. The app must still run, just without persistence.
 const LS=(()=>{
@@ -2301,6 +2348,7 @@ function save(){
   LS.setItem('arenaDJ_teams',  JSON.stringify(teams));
   if(songs.length) LS.removeItem('arenaDJ_libraryEmptied'); // see markLibraryEmptied
   noteEdited();
+  if(window._arenaInitDone) scheduleFileCheck();
 }
 function saveMatchup(){ LS.setItem('arenaDJ_matchup', JSON.stringify(matchup)); }
 // Read one localStorage key safely: a corrupted value falls back to its default
@@ -2353,6 +2401,8 @@ const MIGRATIONS={
   // v9: optional setupName, multi-setup bundle files, hidden buttons (events absent from layoutConfig).
   // Nothing to convert: every v8 layout already contains all its buttons.
   8:d=>{},
+  // v10: songs may be music files ({file:{name,size,path?|copy?,gainDb?}} instead of videoId). Nothing to convert.
+  9:d=>{},
 };
 const VALID_EVENT_IDS=new Set(EVENT_DEFS.map(d=>d.id));
 function migrateImport(data){
@@ -2364,6 +2414,16 @@ function migrateImport(data){
   if(data.songs!==undefined&&!Array.isArray(data.songs)) throw new Error('"songs" must be an array');
   if(data.songs){
     data.songs=data.songs.filter(s=>s&&typeof s.id==='string'&&typeof s.event==='string'&&VALID_EVENT_IDS.has(s.event));
+    // Music-file songs: keep only a well-formed file reference (a song needs a videoId or a file)
+    data.songs.forEach(s=>{
+      if(s.file===undefined) return;
+      const f=s.file, ok=isObj(f)&&typeof f.name==='string'&&(typeof f.path==='string'||typeof f.copy==='string');
+      if(!ok){ delete s.file; return; }
+      s.file={name:f.name,size:typeof f.size==='number'?f.size:0};
+      if(typeof f.path==='string') s.file.path=f.path;
+      if(typeof f.copy==='string') s.file.copy=f.copy;
+      if(typeof f.gainDb==='number') s.file.gainDb=f.gainDb;
+    });
     data.songs=stripWarmupTiming(data.songs);
   }
   if(data.layoutConfig!==undefined){
@@ -2397,6 +2457,7 @@ function onYouTubeIframeAPIReady(){
   });
 }
 function onStateChange(e){
+  if(isLocal(currentSong)) return;   // the YouTube player is idle while a music file plays
   // When video starts, fetch video duration for scrubber
   if(e.data===1){
     markPlaybackOk();
@@ -2409,22 +2470,26 @@ function onStateChange(e){
 const YT_ERRORS={2:'Invalid video ID',5:'HTML5 player error',100:'Video not found (private/deleted)',101:'Embedding disabled by video owner',150:'Embedding disabled by video owner',153:'HTTP Referer missing — use the launcher'};
 // Songs that YouTube refused to play this session (id → error code). Shown as ⚠ in the library
 // and skipped by the shuffle so the same broken video isn't retried mid-game.
-const brokenSongs={};
+const brokenSongs={};  // songKey → YouTube error code, or a message for a music file
 let _ytErrorStreak=0;
 function onYTError(e){
+  if(isLocal(currentSong)) return;           // a late error from the YouTube player while a file plays
   const code=e&&e.data;
-  const msg=YT_ERRORS[code]||`YouTube error ${code}`;
   let vid=null;try{vid=player.getVideoData&&player.getVideoData().video_id;}catch(_){}
   if(!vid&&currentSong) vid=currentSong.videoId;
-  if(vid){
-    brokenSongs[vid]=code;
-    const s=songs.find(x=>x.videoId===vid);
-    showToast(`⚠ ${msg}${s?' — "'+s.title+'"':''} — skipping`,4500);
+  const song=(vid&&songs.find(x=>x.videoId===vid))||(currentSong&&currentSong.videoId===vid?currentSong:null);
+  handlePlaybackFailure(song,YT_ERRORS[code]||`YouTube error ${code}`,code);
+}
+// A song that can't play (YouTube refused it, or a music file is missing): mark it for this session
+// (⚠ in the library, skipped by the shuffle), move on, and stop after 3 failures in a row.
+function handlePlaybackFailure(song,msg,code){
+  if(song){
+    brokenSongs[songKey(song)]=code!==undefined?code:msg;
+    showToast(`⚠ ${msg} — "${song.title}" — skipping`,4500);
   } else {
     showToast('⚠ '+msg+' — skipping',4500);
   }
   try{renderSongTable();}catch(_){}
-  // Auto-advance, but give up after 3 consecutive failures so we don't loop through a dead playlist
   _ytErrorStreak++;
   if(_ytErrorStreak>=3){
     _ytErrorStreak=0;
@@ -2448,6 +2513,337 @@ function extractVideoId(input){
 }
 
 // ══════════════════════════════════════════════════
+//  LOCAL MUSIC FILES (v10) — songs from files on this device, mixed with YouTube songs
+// ══════════════════════════════════════════════════
+// A song is either a YouTube song ({videoId}) or a file song ({file:{name,size,path?,copy?,gainDb?}}).
+// • Chrome/Edge on a computer (FOLDER_MODE): the user picks a music folder once. A song keeps only its
+//   path inside that folder (file.path) and is read from disk when played: nothing is copied.
+//   Moving the folder to a new computer = choose it again, every song is found by its path or name.
+// • Other browsers can't keep links to files, so the file is copied into the browser's own storage
+//   (IndexedDB 'arenaDJ_media', store 'blobs', key file.copy). A file outside the music folder is copied too.
+// The original file is never changed: start point, clip length and fades are settings, as for YouTube.
+// Playback goes through localEngine (one <audio> element → Web Audio gain), which mimics the YouTube
+// player's method names so the existing playback code drives both (see P()).
+const isLocal=s=>!!(s&&!s.videoId&&s.file);
+function songKey(s){ return !s?'':(s.videoId||('file:'+((s.file&&(s.file.path||s.file.copy))||s.id))); }
+const FOLDER_MODE=typeof window.showDirectoryPicker==='function'&&typeof window.showOpenFilePicker==='function'&&!/Android/i.test(navigator.userAgent);
+const AUDIO_EXTS=['.mp3','.m4a','.aac','.wav','.ogg','.oga','.opus','.flac'];
+const AUDIO_ACCEPT='audio/*,'+AUDIO_EXTS.join(',');
+const missingFiles={};          // songKey -> true when the file can't be found on this device
+let musicFolder=null;           // FileSystemDirectoryHandle (FOLDER_MODE only)
+let folderPerm='none';          // 'none' | 'granted' | 'prompt' | 'denied'
+const PAGE_T0=Date.now();
+
+// Active engine for the current song: the YouTube player or the local file player
+function P(){ return isLocal(currentSong)?localEngine:player; }
+function pOK(){ return isLocal(currentSong)?true:!!(ytReady&&player); }
+function canPlayAnything(){ return ytReady||songs.some(isLocal); }
+// YouTube can't be used right now (no internet, or its player never loaded) → buttons prefer file songs
+function youtubeDown(){ return navigator.onLine===false||(!ytReady&&Date.now()-PAGE_T0>20000); }
+function isUnplayable(s){
+  const k=songKey(s);
+  return !!(brokenSongs[k]||missingFiles[k]||(!isLocal(s)&&youtubeDown()));
+}
+function brokenText(s){
+  const k=songKey(s);
+  if(missingFiles[k]) return 'This music file is not on this device (or the music folder is not allowed). Use “Find files” at the top of the page.';
+  const v=brokenSongs[k]; if(v===undefined) return '';
+  return typeof v==='number'?'YouTube refused to play this video this session ('+(YT_ERRORS[v]||'error '+v)+'). Check the ID / availability.':String(v);
+}
+function fileWhere(s){
+  const f=s.file||{};
+  return f.path?'Music file in your music folder: '+f.path+(f.copy?' (a copy is also stored in this browser)':''):'Music file '+f.name+' — copy stored in this browser on this device';
+}
+function fileTitle(name){ return String(name||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim()||'Untitled'; }
+function fmtSize(b){ return b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' kB'; }
+
+// ── IndexedDB: music folder handle + copied files ──
+const mediaDB=(()=>{
+  let p=null;
+  function open(){
+    if(p) return p;
+    p=new Promise((res,rej)=>{
+      if(!window.indexedDB) return rej(new Error('This browser has no file storage'));
+      const r=indexedDB.open('arenaDJ_media',1);
+      r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); if(!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs'); };
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error||new Error('File storage unavailable'));
+    });
+    p.catch(()=>{p=null;});
+    return p;
+  }
+  async function run(store,mode,fn){
+    const db=await open();
+    return new Promise((res,rej)=>{
+      const t=db.transaction(store,mode); let out;
+      const r=fn(t.objectStore(store)); if(r) r.onsuccess=()=>{out=r.result;};
+      t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('Storage full?'));
+    });
+  }
+  return {
+    get:(s,k)=>run(s,'readonly',st=>st.get(k)),
+    put:(s,k,v)=>run(s,'readwrite',st=>st.put(v,k)),
+    del:(s,k)=>run(s,'readwrite',st=>st.delete(k)),
+    keys:s=>run(s,'readonly',st=>st.getAllKeys()),
+  };
+})();
+
+// ── Music folder (Chrome/Edge on a computer) ──
+async function loadMusicFolder(){
+  if(!FOLDER_MODE) return;
+  try{ musicFolder=(await mediaDB.get('kv','folder'))||null; }catch(e){ musicFolder=null; }
+  await refreshFolderPerm();
+}
+async function refreshFolderPerm(){
+  if(!musicFolder) folderPerm='none';
+  else{ try{ folderPerm=await musicFolder.queryPermission({mode:'read'}); }catch(e){ folderPerm='denied'; } }
+  renderSysNotices(); asmRenderFilePane();
+}
+async function allowMusicFolder(){            // needs a click (browser rule)
+  if(!musicFolder){ await chooseMusicFolder(); return; }
+  try{ folderPerm=await musicFolder.requestPermission({mode:'read'}); }catch(e){}
+  renderSysNotices(); asmRenderFilePane(); checkLocalFiles();
+}
+async function chooseMusicFolder(){
+  try{
+    const h=await window.showDirectoryPicker({id:'arenadj-music',mode:'read',startIn:'music'});
+    musicFolder=h; folderPerm='granted';
+    try{ await mediaDB.put('kv','folder',h); }catch(e){ showToast('⚠ Could not remember the folder: '+(e.message||e),5000); }
+    renderSysNotices(); asmRenderFilePane();
+    await checkLocalFiles();
+    return true;
+  }catch(e){ if(e&&e.name!=='AbortError') showToast('⚠ '+(e.message||e),5000); return false; }
+}
+async function fileAtPath(dir,path){
+  const parts=String(path).split('/').filter(Boolean);
+  for(let i=0;i<parts.length-1;i++) dir=await dir.getDirectoryHandle(parts[i]);
+  return (await dir.getFileHandle(parts[parts.length-1])).getFile();
+}
+// Every audio file in the folder (for finding moved / missing files by name). Capped for huge folders.
+async function scanFolder(dir,prefix='',index=new Map(),budget={n:20000}){
+  for await (const [name,h] of dir.entries()){
+    if(--budget.n<0) break;
+    if(name.startsWith('.')) continue;
+    if(h.kind==='directory') await scanFolder(h,prefix+name+'/',index,budget);
+    else if(AUDIO_EXTS.some(x=>name.toLowerCase().endsWith(x))){
+      const k=name.toLowerCase(); if(!index.has(k)) index.set(k,[]);
+      index.get(k).push({path:prefix+name,handle:h});
+    }
+  }
+  return index;
+}
+
+// The file behind a song, or an error saying why it can't be played
+async function getSongBlob(song){
+  const f=song.file||{};
+  if(f.path&&musicFolder){
+    if(folderPerm!=='granted'){ try{ folderPerm=await musicFolder.requestPermission({mode:'read'}); }catch(e){} }
+    if(folderPerm==='granted'){ const file=await fileAtPath(musicFolder,f.path).catch(()=>null); if(file) return file; }
+  }
+  if(f.copy){ const b=await mediaDB.get('blobs',f.copy).catch(()=>null); if(b) return b; }
+  if(f.path&&!musicFolder) throw new Error(FOLDER_MODE?'Music folder not chosen on this device':'This music file is not on this device');
+  if(f.path&&folderPerm!=='granted') throw new Error('Arena DJ may not read the music folder — press “Allow” at the top');
+  throw new Error('Music file not found: '+(f.name||'?'));
+}
+
+// Which file songs can't be found (⚠ in the library, skipped by the shuffle). Never asks for permission.
+let fileCheckT=null;
+function scheduleFileCheck(){ clearTimeout(fileCheckT); fileCheckT=setTimeout(checkLocalFiles,400); }
+async function checkLocalFiles(){
+  const seen=new Set(); let changed=false;
+  for(const s of songs.filter(isLocal)){
+    const k=songKey(s); if(seen.has(k)) continue; seen.add(k);
+    const f=s.file; let ok=false, unknown=false;
+    if(f.path&&musicFolder){
+      if(folderPerm==='granted') ok=!!(await fileAtPath(musicFolder,f.path).catch(()=>null));
+      else unknown=true;     // can't look until the folder is allowed (notice at the top)
+    }
+    if(!ok&&f.copy){ ok=!!(await mediaDB.get('blobs',f.copy).catch(()=>null)); if(ok) unknown=false; }
+    const now=!ok&&!unknown;
+    if(!!missingFiles[k]!==now){ changed=true; if(now) missingFiles[k]=true; else delete missingFiles[k]; }
+  }
+  Object.keys(missingFiles).forEach(k=>{ if(!seen.has(k)){ delete missingFiles[k]; changed=true; } });
+  if(changed){
+    Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
+    try{ renderSongTable(); refreshAllPeeks(); }catch(e){}
+  }
+  renderSysNotices();
+}
+function missingFileCount(){ return new Set(songs.filter(s=>isLocal(s)&&missingFiles[songKey(s)]).map(songKey)).size; }
+function folderNeedsAllow(){ return FOLDER_MODE&&!!musicFolder&&folderPerm!=='granted'&&songs.some(s=>isLocal(s)&&s.file.path); }
+
+// ── Find missing files: choose the folder (computer) or pick the files again (other devices) ──
+// Matches by file name (same size preferred) and fixes the songs in every setup.
+async function findMissingFiles(){
+  if(FOLDER_MODE){
+    if(!await chooseMusicFolder()) return;
+    const still=songs.filter(s=>isLocal(s)&&missingFiles[songKey(s)]);
+    if(!still.length){ showToast('✓ All music files found'); return; }
+    showToast('Looking for the missing files in the folder…',4000);
+    let index; try{ index=await scanFolder(musicFolder); }catch(e){ showToast('⚠ Could not read the folder: '+(e.message||e),5000); return; }
+    const map={};
+    for(const s of still){
+      const c=index.get(String(s.file.name||'').toLowerCase()); if(!c) continue;
+      let best=c[0];
+      for(const x of c){ try{ if((await x.handle.getFile()).size===s.file.size){ best=x; break; } }catch(e){} }
+      map[songKey(s)]={path:best.path};
+    }
+    relinkSongs(map);
+  }else{
+    const inp=document.getElementById('relink-file-input'); if(inp){ inp.value=''; inp.click(); }
+  }
+}
+async function relinkFromFiles(fileList){
+  const files=[...(fileList||[])]; if(!files.length) return;
+  const still=songs.filter(s=>isLocal(s)&&missingFiles[songKey(s)]);
+  const map={};
+  for(const s of still){
+    const k=songKey(s); if(map[k]) continue;
+    const same=files.filter(f=>f.name.toLowerCase()===String(s.file.name||'').toLowerCase());
+    const f=same.find(x=>x.size===s.file.size)||same[0]; if(!f) continue;
+    const key='c_'+uid();
+    try{ await mediaDB.put('blobs',key,f); }catch(e){ showToast('⚠ Not enough storage for the music files: '+(e&&e.message||e),6000); break; }
+    map[k]={copy:key,size:f.size};
+  }
+  relinkSongs(map);
+}
+function relinkSongs(map){
+  const n=Object.keys(map).length;
+  const fix=s=>{ if(!isLocal(s)) return false; const m=map[songKey(s)]; if(!m) return false;
+    const f={...s.file}; delete f.path; delete f.copy; s.file={...f,...m}; return true; };
+  // stored setups first (their keys still match the old refs), then the active one
+  forEachStoredSetup(snap=>{ let hit=false; (snap.songs||[]).forEach(s=>{ if(fix(s)) hit=true; }); return hit; });
+  songs.forEach(fix);
+  save(); checkLocalFiles();
+  const left=Math.max(0,missingFileCount()-n);
+  showToast(n?`✓ Found ${n} file${n!==1?'s':''}`+(left?` · ${left} still missing`:''):'No matching files found (same file names are needed)',5000);
+}
+
+// ── Adding files ──
+// item = {file: File, path?: 'Sub/Song.mp3'}  (path when the file is inside the music folder)
+async function storeFileItem(item){
+  const f=item.file, ref={name:f.name,size:f.size};
+  if(item.path){ ref.path=item.path; return ref; }
+  const key='c_'+uid();
+  await mediaDB.put('blobs',key,f);
+  ref.copy=key; return ref;
+}
+// Loudness: measured once in the background when a file is added; loud files are turned down to about
+// YouTube's level (≈ -14 LUFS; never turned up, so nothing clips). Approximate: gated RMS, no K-weighting.
+const LOUDNESS_TARGET=-14;
+async function measureGainDb(blob){
+  try{
+    if(!blob||blob.size>80*1024*1024) return 0;
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return 0;
+    const ctx=new AC(); let buf;
+    try{ buf=await ctx.decodeAudioData(await blob.arrayBuffer()); } finally{ try{ ctx.close(); }catch(e){} }
+    const block=Math.max(1,Math.round(buf.sampleRate*0.4)), chans=[]; for(let c=0;c<buf.numberOfChannels;c++) chans.push(buf.getChannelData(c));
+    const powers=[];
+    for(let i=0;i+block<=buf.length;i+=block){
+      let sum=0; for(const ch of chans){ let ms=0; for(let j=i;j<i+block;j+=2) ms+=ch[j]*ch[j]; sum+=ms/(block/2); }
+      powers.push(sum);
+    }
+    const db=p=>-0.691+10*Math.log10(p||1e-12);
+    let gated=powers.filter(p=>db(p)>-70); if(!gated.length) return 0;
+    const rel=db(gated.reduce((a,b)=>a+b,0)/gated.length)-10;
+    gated=gated.filter(p=>db(p)>rel);
+    const loud=db(gated.reduce((a,b)=>a+b,0)/gated.length);
+    return Math.round(Math.max(-15,Math.min(0,LOUDNESS_TARGET-loud))*10)/10;
+  }catch(e){ return 0; }
+}
+async function measureNewFiles(items){
+  for(const it of items){
+    const g=await measureGainDb(it.file);
+    let hit=false;
+    songs.forEach(s=>{ if(isLocal(s)&&songKey(s)===it.key&&s.file.gainDb===undefined){ s.file.gainDb=g; hit=true; } });
+    if(hit) save();
+  }
+}
+
+// Copies no song refers to any more (deleted songs) are removed at the next start.
+async function cleanUpCopies(){
+  try{
+    const used=new Set(); let unreadable=false;
+    const add=list=>(list||[]).forEach(s=>{ if(s&&s.file&&s.file.copy) used.add(s.file.copy); });
+    add(songs);
+    if(setups) setups.list.forEach(x=>{ if(x.id===setups.active) return; const sn=readSnapshot(x.id); if(!sn) unreadable=true; else add(sn.songs); });
+    if(unreadable) return;
+    const keys=await mediaDB.keys('blobs');
+    for(const k of keys||[]) if(!used.has(k)) await mediaDB.del('blobs',k);
+  }catch(e){}
+}
+
+// ── Local player: <audio> → Web Audio gain (gain fades work on iPhone too, unlike YouTube volume) ──
+const SILENT_WAV='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const localEngine=(()=>{
+  let a=null, ctx=null, gain=null, vol=100, norm=1, url=null, token=0, state=-1, unlocked=false;
+  function ensure(){
+    if(a) return a;
+    a=document.createElement('audio'); a.preload='auto'; a.setAttribute('playsinline','');
+    a.addEventListener('playing',()=>{ if(state!==-1){ state=1; onLocalPlaying(); } });
+    a.addEventListener('pause',()=>{ if(state===1) state=2; });
+    a.addEventListener('ended',()=>{ if(state!==-1){ state=0; onLocalEnded(); } });
+    a.addEventListener('error',()=>{ if(state===1||state===3) { state=-1; onLocalError('This music file could not be played (unsupported or damaged)'); } });
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){ ctx=new AC(); gain=ctx.createGain(); ctx.createMediaElementSource(a).connect(gain); gain.connect(ctx.destination); }
+    }catch(e){ ctx=null; gain=null; }
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} // iPhone: play even with the ring switch on silent
+    applyVol();
+    return a;
+  }
+  function applyVol(){ const g=Math.max(0,Math.min(100,vol))/100*norm; if(gain) gain.gain.value=g; else if(a) a.volume=Math.min(1,g); }
+  function resume(){ if(ctx&&ctx.state==='suspended') ctx.resume().catch(()=>{}); }
+  return {
+    // First tap/key anywhere: create the player inside a user gesture so later automatic plays are allowed
+    unlock(){
+      ensure(); resume();
+      if(!unlocked&&state===-1){ unlocked=true; a.src=SILENT_WAV; a.play().then(()=>{ if(state===-1) a.pause(); }).catch(()=>{ unlocked=false; }); }
+    },
+    async load(song,startAt){
+      ensure(); resume();
+      const t=++token; state=3;
+      norm=(song.file&&typeof song.file.gainDb==='number')?Math.pow(10,Math.min(0,song.file.gainDb)/20):1; applyVol();
+      let blob;
+      try{ blob=await getSongBlob(song); }
+      catch(e){ if(t===token){ state=-1; onLocalError(e&&e.message||'Music file not found',song); } return; }
+      if(t!==token) return;
+      if(url) URL.revokeObjectURL(url);
+      url=URL.createObjectURL(blob); a.src=url;
+      await new Promise(res=>{ const done=()=>{ a.removeEventListener('loadedmetadata',done); a.removeEventListener('error',done); res(); };
+        a.addEventListener('loadedmetadata',done); a.addEventListener('error',done); });
+      if(t!==token||state!==3) return;
+      const d=isFinite(a.duration)?a.duration:0;
+      try{ a.currentTime=d>0?Math.min(startAt||0,Math.max(0,d-1)):(startAt||0); }catch(e){}
+      try{ await a.play(); }
+      catch(e){ if(t===token&&e&&e.name==='NotAllowedError'){ state=-1; showToast('⚠ The browser blocked playback — press the button again',5000); } }
+    },
+    stopVideo(){ token++; state=-1; if(a){ try{ a.pause(); }catch(e){} } },
+    pauseVideo(){ if(a){ try{ a.pause(); }catch(e){} state=2; } },
+    playVideo(){ if(a){ resume(); state=3; a.play().catch(()=>{}); } },
+    seekTo(t){ if(a){ try{ a.currentTime=t; }catch(e){} } },
+    getCurrentTime(){ return a?(a.currentTime||0):0; },
+    getDuration(){ return a&&isFinite(a.duration)?a.duration:0; },
+    getPlayerState(){ return state; },
+    setVolume(v){ vol=v; applyVol(); },
+    getVolume(){ return vol; },
+    _debug(){ return {state,vol,norm,gain:gain?gain.gain.value:null,src:a?a.src:''}; },
+  };
+})();
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ if(songs.some(isLocal)) localEngine.unlock(); },{capture:true,passive:true}));
+function onLocalPlaying(){
+  if(!isLocal(currentSong)) return;
+  markPlaybackOk();
+  const d=localEngine.getDuration(); if(d>0&&d!==scrubVideoDuration){ scrubVideoDuration=d; updateScrubberMarkers(); }
+}
+function onLocalEnded(){ if(isLocal(currentSong)&&currentEventId) autoAdvanceToNext(currentEventId); }
+function onLocalError(msg,song){
+  song=song||currentSong; if(!isLocal(song)) return;
+  if(/not on this device|not found|not chosen/i.test(msg)) missingFiles[songKey(song)]=true;
+  handlePlaybackFailure(song,msg);
+  renderSysNotices();
+}
+
+// ══════════════════════════════════════════════════
 //  QUEUE
 // ══════════════════════════════════════════════════
 // ── Team-aware song pool ──────────────────────────────────────────────
@@ -2460,7 +2856,7 @@ const isTeamTagged=s=>Array.isArray(s.teams)&&s.teams.length>0;
 function teamById(id){return id?teams.find(t=>t.id===id)||null:null;}
 function teamSongs(teamId){
   const seen=new Set();
-  return songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)&&!seen.has(s.videoId)&&seen.add(s.videoId));
+  return songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)&&!seen.has(songKey(s))&&seen.add(songKey(s)));
 }
 function poolFor(eid){
   const base=songs.filter(s=>s.event===eid);
@@ -2471,7 +2867,7 @@ function poolFor(eid){
   const generic=base.filter(s=>!isTeamTagged(s));
   return generic.length?generic:base;
 }
-function buildQueue(eid){let arr=[...poolFor(eid)];const healthy=arr.filter(s=>!brokenSongs[s.videoId]);if(healthy.length) arr=healthy; /* retry broken only if nothing else left */for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function buildQueue(eid){let arr=[...poolFor(eid)];const healthy=arr.filter(s=>!isUnplayable(s));if(healthy.length) arr=healthy; /* retry broken only if nothing else left */for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
 function ensureQueue(eid){if(!eventQueues[eid]||!eventQueues[eid].length){eventQueues[eid]=buildQueue(eid);eventQueuePos[eid]=0;}}
 function consumeNext(eid){
   ensureQueue(eid);
@@ -2514,8 +2910,11 @@ function isFullPlayEvent(eid){
 function playSong(song,eid){
   noteMusicActivity();
   if(GOAL_SIDE[eid]&&matchup[GOAL_SIDE[eid]]){matchup.ts=Date.now();saveMatchup();}
-  if(!ytReady){showToast('Player loading — wait a moment');return;}
+  if(!isLocal(song)&&!ytReady){showToast(youtubeDown()?'YouTube is not available — no internet?':'Player loading — wait a moment');return;}
   clearTimers();
+  // Only one engine plays at a time: stop the other one
+  if(isLocal(song)){ if(ytReady&&player){ try{player.stopVideo();}catch(e){} } }
+  else localEngine.stopVideo();
   currentSong=song;currentEventId=eid;lastEventId=eid;isPaused=false;
   scrubPausedElapsed=0;
 
@@ -2523,9 +2922,10 @@ function playSong(song,eid){
   const startAt = fullPlay ? 0 : (song.startAt||0);
 
   const fadeIn=Math.max(0,globalConfig.fadeInDuration||0);
-  player.setVolume(fadeIn>0?0:100);
+  P().setVolume(fadeIn>0?0:100);
   resetAdDetection();
-  player.loadVideoById({videoId:song.videoId,startSeconds:startAt});
+  if(isLocal(song)) localEngine.load(song,startAt);
+  else player.loadVideoById({videoId:song.videoId,startSeconds:startAt});
 
   scrubVideoDuration=0;
   scrubCurrentSong=song;
@@ -2543,7 +2943,7 @@ function playSong(song,eid){
       fadeInStartT=null;
       if(fadeInInterval)clearInterval(fadeInInterval);
       const steps=Math.max(10,fadeIn*10),ms=(fadeIn*1000)/steps,vs=100/steps;let s=0;
-      fadeInInterval=setInterval(()=>{s++;player.setVolume(Math.min(100,vs*s));if(s>=steps){clearInterval(fadeInInterval);fadeInInterval=null;player.setVolume(100);}},ms);
+      fadeInInterval=setInterval(()=>{s++;P().setVolume(Math.min(100,vs*s));if(s>=steps){clearInterval(fadeInInterval);fadeInInterval=null;P().setVolume(100);}},ms);
     },300);
   }
 
@@ -2568,12 +2968,12 @@ function scheduleAdvance(fadeOutSecs){
 function elapsedInWindow(){return isPaused?scrubPausedElapsed:Math.max(0,(Date.now()-scrubPlayStart)/1000);}
 
 function fadeOutAndAdvance(secs,eid){
-  if(!ytReady||!player){autoAdvanceToNext(eid);return;}
-  const vol=player.getVolume?player.getVolume():100;
+  if(!pOK()){autoAdvanceToNext(eid);return;}
+  const vol=P().getVolume();
   const steps=20,ms=(secs*1000)/steps,vs=vol/steps;let s=0;
   fadeInterval=setInterval(()=>{
-    s++;player.setVolume(Math.max(0,vol-vs*s));
-    if(s>=steps){clearInterval(fadeInterval);fadeInterval=null;player.stopVideo&&player.stopVideo();player.setVolume(100);autoAdvanceToNext(eid);}
+    s++;P().setVolume(Math.max(0,vol-vs*s));
+    if(s>=steps){clearInterval(fadeInterval);fadeInterval=null;P().stopVideo();P().setVolume(100);autoAdvanceToNext(eid);}
   },ms);
 }
 
@@ -2592,19 +2992,19 @@ const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='
 let skipFadeEid=null, fadeInStartT=null;
 function skipToNext(eid){
   let playing=false;
-  try{playing=!!(ytReady&&player&&currentEventId===eid&&!isPaused&&player.getPlayerState()===1);}catch(e){}
+  try{playing=!!(pOK()&&currentEventId===eid&&!isPaused&&P().getPlayerState()===1);}catch(e){}
   const secondPress=skipFadeEid===eid;
   if(autoAdvanceTimeout){clearTimeout(autoAdvanceTimeout);autoAdvanceTimeout=null;}
   if(fadeInterval){clearInterval(fadeInterval);fadeInterval=null;}
   if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
   if(fadeInStartT){clearTimeout(fadeInStartT);fadeInStartT=null;}
   skipFadeEid=null;
-  if(playing&&!secondPress&&!IS_IOS&&SKIP_FADE_SECS>0){
+  if(playing&&!secondPress&&(!IS_IOS||isLocal(currentSong))&&SKIP_FADE_SECS>0){ // iOS ignores YouTube volume; file gain works
     skipFadeEid=eid;
-    let vol=100;try{vol=player.getVolume();}catch(e){}
+    let vol=100;try{vol=P().getVolume();}catch(e){}
     const steps=12,ms=SKIP_FADE_SECS*1000/steps;let s=0;
     fadeInterval=setInterval(()=>{
-      s++;try{player.setVolume(Math.max(0,vol*(1-s/steps)));}catch(e){}
+      s++;try{P().setVolume(Math.max(0,vol*(1-s/steps)));}catch(e){}
       if(s>=steps){clearInterval(fadeInterval);fadeInterval=null;skipFadeEid=null;playNextNow(eid);}
     },ms);
     return;
@@ -2613,7 +3013,7 @@ function skipToNext(eid){
 }
 function playNextNow(eid){
   clearTimers();
-  if(player)player.stopVideo&&player.stopVideo();
+  if(pOK())P().stopVideo();
   const song=nextSong[eid]||peekNext(eid);
   if(song){consumeNext(eid);playSong(song,eid);}
 }
@@ -2631,7 +3031,8 @@ function clearTimers(){
 }
 function masterStop(){
   clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
-  if(ytReady&&player){player.stopVideo&&player.stopVideo();player.setVolume(100);}
+  if(ytReady&&player){try{player.stopVideo();player.setVolume(100);}catch(e){}}
+  localEngine.stopVideo();localEngine.setVolume(100);
   if(currentEventId)setActiveBtn(currentEventId,false);
   currentEventId=null;currentSong=null;isPaused=false;scrubPausedElapsed=0;
   clearNowPlaying();updateSpaceBtn(false);refreshAllPeeks();
@@ -2641,14 +3042,14 @@ function announceFade(){
   if(!currentEventId&&!isPaused){showToast('Nothing playing');return;}
   const secs=Math.max(1,globalConfig.announceFadeDuration||8);
   clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
-  const vol=ytReady&&player&&player.getVolume?player.getVolume():100;
+  const vol=pOK()&&P().getVolume();
   const steps=40,ms=(secs*1000)/steps,vs=vol/steps;let s=0;
   showToast(`📢 Fading out over ${secs}s…`);
   fadeInterval=setInterval(()=>{
-    s++;if(ytReady&&player)player.setVolume(Math.max(0,vol-vs*s));
+    s++;if(pOK())P().setVolume(Math.max(0,vol-vs*s));
     if(s>=steps){
       clearInterval(fadeInterval);fadeInterval=null;
-      if(ytReady&&player){player.pauseVideo&&player.pauseVideo();player.setVolume(100);}
+      if(pOK()){P().pauseVideo();P().setVolume(100);}
       if(currentEventId)setActiveBtn(currentEventId,false);
       isPaused=true;scrubPausedElapsed=elapsedInWindow();
       currentEventId=null;updateNowPlayingPaused();updateSpaceBtn(false);
@@ -2662,11 +3063,11 @@ function announceFade(){
 //  SPACE BAR
 // ══════════════════════════════════════════════════
 function spacebarAction(){
-  if(!ytReady)return;
+  if(!canPlayAnything())return;
   if(currentEventId){
-    const state=player.getPlayerState?player.getPlayerState():-1;
+    const state=P().getPlayerState();
     if(state===1){
-      player.pauseVideo();clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
+      P().pauseVideo();clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
       scrubPausedElapsed=elapsedInWindow();
       isPaused=true;setActiveBtn(currentEventId,false);currentEventId=null;
       updateNowPlayingPaused();updateSpaceBtn(false);showToast('⏸ Paused');
@@ -2683,12 +3084,12 @@ function spacebarAction(){
 function resumePlayback(){
   if(!currentSong||!lastEventId)return;
   const fadeIn=Math.max(0,globalConfig.fadeInDuration||0);
-  player.setVolume(fadeIn>0?0:100); // 100 also undoes a fade that a pause interrupted
+  P().setVolume(fadeIn>0?0:100); // 100 also undoes a fade that a pause interrupted
   // Seek to where we paused, then play
   const seekPos=scrubOffset+scrubPausedElapsed;
   noteUserSeek();
-  player.seekTo(seekPos,true);
-  player.playVideo();
+  P().seekTo(seekPos,true);
+  P().playVideo();
   isPaused=false;currentEventId=lastEventId;
   scrubPlayStart=Date.now()-scrubPausedElapsed*1000;
   setActiveBtn(lastEventId,true);updateNowPlaying(currentSong,lastEventId);updateSpaceBtn(true);
@@ -2696,7 +3097,7 @@ function resumePlayback(){
     setTimeout(()=>{
       if(fadeInInterval)clearInterval(fadeInInterval);
       const steps=Math.max(10,fadeIn*10),ms=(fadeIn*1000)/steps,vs=100/steps;let s=0;
-      fadeInInterval=setInterval(()=>{s++;player.setVolume(Math.min(100,vs*s));if(s>=steps){clearInterval(fadeInInterval);fadeInInterval=null;player.setVolume(100);}},ms);
+      fadeInInterval=setInterval(()=>{s++;P().setVolume(Math.min(100,vs*s));if(s>=steps){clearInterval(fadeInInterval);fadeInInterval=null;P().setVolume(100);}},ms);
     },100);
   }
   startProgress();
@@ -2736,9 +3137,9 @@ function startProgress(){
 function tickProgress(){
   // Try to get real YT position for accuracy
   let videoPos=scrubOffset+elapsedInWindow();
-  if(ytReady&&player&&player.getCurrentTime){
+  if(pOK()&&P().getCurrentTime){
     try{
-      const t=player.getCurrentTime();
+      const t=P().getCurrentTime();
       if(t>0){
         videoPos=t;
         // Re-anchor the wall-clock clip window to the player's real position when:
@@ -2856,7 +3257,7 @@ function fmt(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+(s%60).toString()
       let seekTo=totVid>0?frac*totVid:scrubOffset+frac*scrubWindowDuration;
       seekTo=Math.max(scrubOffset,Math.min(seekTo,scrubOffset+scrubWindowDuration));
       noteUserSeek();
-      player.seekTo(seekTo,true);
+      P().seekTo(seekTo,true);
       const newElapsed=seekTo-scrubOffset;
       scrubPlayStart=Date.now()-newElapsed*1000;
       if(isPaused)scrubPausedElapsed=newElapsed;
@@ -3293,7 +3694,7 @@ function ensureActiveEvent(eid){
   if(currentEventId&&currentEventId!==eid){
     setActiveBtn(currentEventId,false);clearTimers();
     if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
-    if(ytReady&&player)player.stopVideo&&player.stopVideo();
+    if(pOK())P().stopVideo();
   }
   currentEventId=eid;lastEventId=eid;setActiveBtn(eid,true);
 }
@@ -3507,15 +3908,15 @@ document.addEventListener('click',e=>{
   }
 });
 function handleMidClick(eid){
-  if(!ytReady){showToast('YouTube player loading…');return;}
+  if(!canPlayAnything()){showToast('YouTube player loading…');return;}
   const count=poolFor(eid).length;
   if(!count){showToast('No songs assigned — add some in Settings');return;}
   const btn=document.getElementById(`evtbtn-${eid}`);
   const isActive=btn.classList.contains('playing');
   if(isActive){
-    const state=player.getPlayerState?player.getPlayerState():-1;
+    const state=P().getPlayerState();
     if(state===1){
-      player.pauseVideo();clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
+      P().pauseVideo();clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
       scrubPausedElapsed=elapsedInWindow();
       isPaused=true;setActiveBtn(eid,false);currentEventId=null;updateNowPlayingPaused();updateSpaceBtn(false);
     }else if(state===2){resumePlayback();}
@@ -3524,8 +3925,8 @@ function handleMidClick(eid){
     else{ensureActiveEvent(eid);isPaused=false;const song=nextSong[eid]||peekNext(eid);if(song){consumeNext(eid);playSong(song,eid);}}
   }
 }
-function handleZoneLeft(eid){if(!ytReady)return;if(!poolFor(eid).length){showToast('No songs assigned');return;}ensureActiveEvent(eid);isPaused=false;replayCurrent(eid);showToast('↺ Replaying');}
-function handleZoneRight(eid){if(!ytReady)return;if(!poolFor(eid).length){showToast('No songs assigned');return;}ensureActiveEvent(eid);isPaused=false;skipToNext(eid);showToast('⏭ Next song');}
+function handleZoneLeft(eid){if(!canPlayAnything())return;if(!poolFor(eid).length){showToast('No songs assigned');return;}ensureActiveEvent(eid);isPaused=false;replayCurrent(eid);showToast('↺ Replaying');}
+function handleZoneRight(eid){if(!canPlayAnything())return;if(!poolFor(eid).length){showToast('No songs assigned');return;}ensureActiveEvent(eid);isPaused=false;skipToNext(eid);showToast('⏭ Next song');}
 
 // ══════════════════════════════════════════════════
 //  KEYBOARD
@@ -3815,7 +4216,7 @@ function cancelEdit(){editingId=null;renderSongTable();}
 function saveEdit(id){
   const s=songs.find(x=>x.id===id);if(!s)return;
   const title=document.getElementById(`e-title-${id}`).value.trim();
-  const urlVal=document.getElementById(`e-url-${id}`).value.trim();
+  const urlEl=document.getElementById(`e-url-${id}`), urlVal=urlEl?urlEl.value.trim():'';
   const event=document.getElementById(`e-event-${id}`).value;
   const isWarmup=event==='warmup';
   const startEl=document.getElementById(`e-start-${id}`);
@@ -3823,10 +4224,13 @@ function saveEdit(id){
   const startAt=isWarmup?0:(parseInt(startEl?.value)||0);
   const duration=isWarmup?0:(parseInt(durEl?.value)||0);
   if(!title){showToast('Title cannot be empty');return;}
-  const videoId=extractVideoId(urlVal)||s.videoId;
-  if(!videoId){showToast('Invalid URL or video ID');return;}
   const oldEvent=s.event;
-  Object.assign(s,{title,videoId,event,startAt,duration});
+  if(isLocal(s)) Object.assign(s,{title,event,startAt,duration});   // a music file keeps its file
+  else{
+    const videoId=extractVideoId(urlVal)||s.videoId;
+    if(!videoId){showToast('Invalid URL or video ID');return;}
+    Object.assign(s,{title,videoId,event,startAt,duration});
+  }
   // Team tags only apply to goal songs
   const tagWrap=document.getElementById(`e-teams-wrap-${id}`);
   const tagIds=GOAL_SIDE[event]&&tagWrap?[...tagWrap.querySelectorAll('input:checked')].map(i=>i.value):[];
@@ -3891,7 +4295,7 @@ function getFilteredSortedSongs(){
   const q=(document.getElementById('lib-search')?.value||'').toLowerCase();
   let list=[...songs];
   // filter by search
-  if(q)list=list.filter(s=>s.title.toLowerCase().includes(q)||(s.videoId||'').toLowerCase().includes(q));
+  if(q)list=list.filter(s=>s.title.toLowerCase().includes(q)||(s.videoId||'').toLowerCase().includes(q)||(isLocal(s)&&String(s.file.name).toLowerCase().includes(q)));
   // filter by events
   if(libFilterEvents.size>0)list=list.filter(s=>libFilterEvents.has(s.event));
   // sort
@@ -3937,7 +4341,7 @@ function renderSongTable(){
           <td><select class="edit-input" id="e-event-${s.id}" onchange="toggleTeamTagEdit('${s.id}',this.value)">${EVENT_DEFS.map(e=>`<option value="${e.id}"${s.event===e.id?' selected':''}>${e.label}${e.sub?' — '+e.sub:''}</option>`).join('')}</select>${teams.length?`<div class="team-tag-edit" id="e-teams-wrap-${s.id}" style="${GOAL_SIDE[s.event]?'':'display:none'}"><span class="team-tag-edit-label">Team song for:</span>${teams.map(t=>`<label class="team-tag-check"><input type="checkbox" value="${t.id}"${(s.teams||[]).includes(t.id)?' checked':''}>${esc(t.name)}</label>`).join('')}</div>`:''}</td>
           <td>${isWarmup?'<span style="color:var(--text-muted);font-size:11px;font-family:var(--font-ui)">Full song</span>':'<input type="number" class="edit-input edit-num" id="e-start-'+s.id+'" value="'+(s.startAt||0)+'" min="0"> s'}</td>
           <td>${isWarmup?'<span style="color:var(--text-muted);font-size:11px;font-family:var(--font-ui)">Full song</span>':'<input type="number" class="edit-input edit-num" id="e-dur-'+s.id+'" value="'+(s.duration||0)+'" min="0"> s'}</td>
-          <td><input class="edit-input" id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" style="font-family:monospace;font-size:11px"></td>
+          <td>${isLocal(s)?`<span class="lib-file" title="${esc(fileWhere(s))}">📁 ${esc(s.file.name)}</span>`:`<input class="edit-input" id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" style="font-family:monospace;font-size:11px">`}</td>
           <td><div class="row-actions">
             <button class="btn btn-primary btn-sm" onclick="saveEdit('${s.id}')">✓</button>
             <button class="btn btn-secondary btn-sm" onclick="cancelEdit()">✕</button>
@@ -3946,11 +4350,11 @@ function renderSongTable(){
       }
       const isWarmup=s.event==='warmup';
       return `<tr>
-        <td class="song-title-cell" title="${brokenSongs[s.videoId]?'YouTube refused to play this video this session ('+(YT_ERRORS[brokenSongs[s.videoId]]||'error '+brokenSongs[s.videoId])+'). Check the ID / availability.':esc(s.title)}">${brokenSongs[s.videoId]?'<span style="color:var(--amber);margin-right:5px" aria-label="Playback error">⚠</span>':''}${esc(s.title)}</td>
+        <td class="song-title-cell" title="${esc(brokenText(s)||s.title)}">${brokenText(s)?'<span style="color:var(--amber);margin-right:5px" aria-label="Playback error">⚠</span>':''}${esc(s.title)}</td>
         <td><span class="pill" style="color:${color};border-color:${color}">${esc(label)}</span>${isTeamTagged(s)?s.teams.map(id=>teamById(id)).filter(Boolean).map(t=>`<span class="team-chip">${esc(t.name)}</span>`).join(''):''}</td>
         <td style="color:var(--text-muted)">${isWarmup?'<em>full song</em>':(s.startAt>0?fmt(s.startAt):'0:00')}</td>
         <td style="color:var(--text-muted)">${isWarmup?'<em>full song</em>':(s.duration>0?s.duration+'s':'default')}</td>
-        <td style="color:var(--text-muted);font-family:monospace;font-size:11px">${esc(s.videoId)}</td>
+        <td style="color:var(--text-muted);font-family:monospace;font-size:11px">${isLocal(s)?`<span class="lib-file" title="${esc(fileWhere(s))}">📁 ${esc(s.file.name)}</span>`:esc(s.videoId)}</td>
         <td><div class="row-actions">
           <button class="btn btn-secondary btn-sm" onclick="startEdit('${s.id}')">✎</button>
           <button class="btn btn-danger btn-sm" onclick="deleteSong('${s.id}')">✕</button>
@@ -3984,7 +4388,7 @@ function renderSongTable(){
             <div class="song-card-edit-row"><label>Start (sec)</label><input type="number" id="e-start-${s.id}" value="${s.startAt||0}" min="0"></div>
             <div class="song-card-edit-row"><label>Duration (sec)</label><input type="number" id="e-dur-${s.id}" value="${s.duration||0}" min="0"></div>
           </div>`}
-          <div class="song-card-edit-row"><label>YouTube ID or URL</label><input id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" autocomplete="off" style="font-family:monospace"></div>
+          ${isLocal(s)?`<div class="song-card-edit-row"><label>Music file</label><span class="lib-file">📁 ${esc(s.file.name)}</span></div>`:`<div class="song-card-edit-row"><label>YouTube ID or URL</label><input id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" autocomplete="off" style="font-family:monospace"></div>`}
           <div class="song-card-edit-actions">
             <button class="btn btn-primary" onclick="saveEdit('${s.id}')">✓ SAVE</button>
             <button class="btn btn-secondary" onclick="cancelEdit()">✕ CANCEL</button>
@@ -3995,7 +4399,7 @@ function renderSongTable(){
     return `<div class="song-card" id="card-${s.id}">
       <div class="song-card-top">
         <div class="song-card-info">
-          <div class="song-card-title">${esc(s.title)}</div>
+          <div class="song-card-title">${brokenText(s)?'<span style="color:var(--amber);margin-right:5px" title="'+esc(brokenText(s))+'">⚠</span>':''}${isLocal(s)?'<span class="lib-file-icon" title="Music file: '+esc(s.file.name)+'">📁</span>':''}${esc(s.title)}</div>
           <div class="song-card-meta">
             <span class="pill" style="color:${color};border-color:${color};font-size:9px">${esc(label)}</span>${isTeamTagged(s)?s.teams.map(id=>teamById(id)).filter(Boolean).map(t=>`<span class="team-chip">${esc(t.name)}</span>`).join(''):''}
             <span style="margin-left:6px">${esc(startInfo)}${esc(durInfo)}</span>
@@ -4583,12 +4987,24 @@ function isInstalledApp(){
 function renderSysNotices(){
   const box=document.getElementById('sys-notices'); if(!box) return;
   const items=[];
-  if(navigator.onLine===false) items.push({cls:'error',html:'<strong>No internet connection.</strong> Songs stream from YouTube, so new songs can\'t start until the connection is back. A phone hotspot works as a backup.'});
+  if(navigator.onLine===false) items.push({cls:'error',html:songs.some(isLocal)
+    ?'<strong>No internet connection.</strong> YouTube songs can\'t start, so the buttons play your music files instead until the connection is back.'
+    :'<strong>No internet connection.</strong> Songs stream from YouTube, so new songs can\'t start until the connection is back. A phone hotspot works as a backup.'});
   if((!LS.available||storageFailed)&&!storageNoticeClosed) items.push({cls:'error',
     html:LS.available
       ?'<strong>Changes could not be saved</strong> — this browser\'s storage is full or blocked. Export a backup now so nothing is lost.'
       :'<strong>This browser doesn\'t let Arena DJ save anything</strong> (private browsing?). Your changes disappear when you close the page.',
     actions:[['↓ Export all','exportAllSetups()'],['✕','closeStorageNotice()']]});
+  if(folderNeedsAllow()) items.push({cls:'warn',
+    html:`<strong>Allow Arena DJ to read your music folder</strong>${musicFolder&&musicFolder.name?' (“'+esc(musicFolder.name)+'”)':''} so your own music files can play. Chrome may offer “Allow on every visit” so you don't have to do this each time.`,
+    actions:[['Allow','allowMusicFolder()']]});
+  else{
+    const miss=missingFileCount();
+    if(miss) items.push({cls:'warn',
+      html:`<strong>${miss} music file${miss!==1?'s':''} can't be found on this device</strong> and ${miss!==1?'are':'is'} skipped (⚠ in the library). `+
+        (FOLDER_MODE?'Choose the folder where your music files are, and Arena DJ finds them by name.':'Pick the same files again, and Arena DJ matches them by name.'),
+      actions:[['Find files','findMissingFiles()']]});
+  }
   if(IS_IOS&&!isInstalledApp()&&LS.available&&LS.getItem(IOS_NOTICE_KEY)!=='1') items.push({cls:'warn',
     html:'<strong>On iPhone or iPad, add Arena DJ to your Home Screen</strong> (Share → Add to Home Screen) and open it from there. In a normal Safari tab, Safari may erase your songs and settings if you don\'t open Arena DJ for a week.',
     actions:[['Got it ✕','dismissIosNotice()']]});
@@ -4603,8 +5019,14 @@ window.__onStorageFail=function(){
   storageFailed=true;
   try{ renderSysNotices(); }catch(e){}
 };
-window.addEventListener('online',renderSysNotices);
-window.addEventListener('offline',renderSysNotices);
+// Going offline/online changes which songs can play (YouTube needs internet, music files don't): reshuffle
+function onNetworkChange(){
+  renderSysNotices();
+  Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
+  try{ refreshAllPeeks(); }catch(e){}
+}
+window.addEventListener('online',onNetworkChange);
+window.addEventListener('offline',onNetworkChange);
 // Ask the browser not to clear our data under storage pressure. Chrome/Edge/Safari decide silently;
 // Firefox would show a permission prompt at startup, so it is skipped there.
 function requestPersistentStorage(){
@@ -4680,6 +5102,7 @@ window.addEventListener('error',e=>{ if(!window._arenaInitDone) showFatalError('
     }
     renderSetupsUI();buildKbdSettingsGrid();buildKbdHintStrip();renderSongTable();buildEventButtons();refreshAllPeeks();renderBackupAge();
     window._arenaInitDone=true;
+    loadMusicFolder().then(checkLocalFiles); setTimeout(cleanUpCopies,8000);
   }catch(err){
     showFatalError('init',err);
   }
@@ -4756,7 +5179,7 @@ function closeAddSongModal(){
   document.getElementById('add-song-modal').classList.remove('open');
   if(asmReturnToTeam){ teamsExpanded=asmReturnToTeam; asmReturnToTeam=null; setTimeout(openTeamsModal,0); }
   document.body.style.overflow='';
-  asmStopLoop();asmStopHead();
+  asmStopLoop();asmStopHead();asmResetLocal();asmShowPreviewMode('yt');
   // Reset all modal state so reopening starts clean
   document.getElementById('asm-preview-pane').style.display='none';
   document.getElementById('asm-title').value='';
@@ -4773,18 +5196,114 @@ function handleAsmOverlayClick(e){
 
 // ── Tabs ───────────────────────────────────────────
 function asmSwitchTab(tab){
-  document.getElementById('asm-pane-search').style.display=tab==='search'?'block':'none';
-  document.getElementById('asm-pane-url').style.display=tab==='url'?'block':'none';
-  document.getElementById('asm-tab-search').classList.toggle('active',tab==='search');
-  document.getElementById('asm-tab-url').classList.toggle('active',tab==='url');
+  ['search','url','file'].forEach(t=>{
+    document.getElementById('asm-pane-'+t).style.display=tab===t?'block':'none';
+    document.getElementById('asm-tab-'+t).classList.toggle('active',tab===t);
+  });
   // Re-evaluate API key notice each time the search tab is shown
   if(tab==='search'){
     const hasKey=!!getYtApiKey();
     document.getElementById('asm-api-key-notice').style.display=hasKey?'none':'block';
     setTimeout(()=>document.getElementById('asm-query').focus(),80);
-  } else {
+  } else if(tab==='url'){
     setTimeout(()=>document.getElementById('asm-paste-url').focus(),80);
+  } else asmRenderFilePane();
+}
+
+// ── Music files from this device (see LOCAL MUSIC FILES) ──
+let asmLocalItem=null, asmBulkItems=null, asmLocalUrl=null;
+const asmAudio=()=>document.getElementById('asm-audio');
+// Same method names as the YouTube preview player, so the clip scrubber drives both
+const asmLocalPreview={
+  getCurrentTime:()=>asmAudio().currentTime||0,
+  seekTo:t=>{try{asmAudio().currentTime=t;}catch(e){}},
+  playVideo:()=>{asmAudio().play().catch(()=>{});},
+  stopVideo:()=>{try{asmAudio().pause();}catch(e){}},
+  getDuration:()=>isFinite(asmAudio().duration)?asmAudio().duration:0,
+};
+function asmP(){ return asmLocalItem?asmLocalPreview:asmPreviewPlayer; }
+function asmPReady(){ return asmLocalItem?true:asmPreviewReady; }
+function asmRenderFilePane(){
+  const btn=document.getElementById('asm-file-btn'), hint=document.getElementById('asm-file-hint'); if(!btn||!hint) return;
+  const tail=' Pick one file to set where it starts and ends, or several to add them all at once.';
+  if(FOLDER_MODE){
+    if(!musicFolder){
+      btn.textContent='📁 Choose your music folder…';
+      hint.innerHTML='First choose the folder where you keep your music, for example <strong>Music</strong>. Arena DJ plays the files straight from that folder and never changes or copies them: start, end and fades are just settings. Then choose the songs.';
+    }else if(folderPerm!=='granted'){
+      btn.textContent='🔓 Allow the music folder';
+      hint.innerHTML=`Arena DJ needs your OK to read <strong>${esc(musicFolder.name)}</strong> again.`;
+    }else{
+      btn.textContent='📁 Choose music files…';
+      hint.innerHTML=`Music folder: <strong>${esc(musicFolder.name)}</strong> · <a onclick="chooseMusicFolder()">Change</a><br>Files are played from this folder; they are never changed or copied.${tail} A file from outside this folder is copied into the browser instead.`;
+    }
+  }else{
+    btn.textContent='📁 Choose music files…';
+    hint.innerHTML='Arena DJ keeps a copy of each file in this browser on this device, so it plays even without internet. Your original files are not changed: start, end and fades are just settings.'+tail+
+      (IS_IOS&&!isInstalledApp()?'<br><strong>iPhone/iPad:</strong> use Arena DJ from the Home Screen, otherwise Safari may erase the copies after a week away.':'');
   }
+}
+async function asmPickFiles(){
+  if(!FOLDER_MODE){ const inp=document.getElementById('asm-file-input'); inp.value=''; inp.click(); return; }
+  if(!musicFolder){ await chooseMusicFolder(); return; }      // the browser needs a new click for the file window
+  if(folderPerm!=='granted'){ await allowMusicFolder(); return; }
+  let handles;
+  try{ handles=await window.showOpenFilePicker({multiple:true,startIn:musicFolder,types:[{description:'Music files',accept:{'audio/*':AUDIO_EXTS}}]}); }
+  catch(e){ if(e&&e.name!=='AbortError') showToast('⚠ '+(e.message||e),5000); return; }
+  const items=[];
+  for(const h of handles){
+    let path=null; try{ const r=await musicFolder.resolve(h); if(r&&r.length) path=r.join('/'); }catch(e){}
+    try{ items.push({file:await h.getFile(),path}); }catch(e){}
+  }
+  asmUseItems(items);
+}
+function asmFilesChosen(fileList){ asmUseItems([...(fileList||[])].map(f=>({file:f,path:null}))); }
+function asmUseItems(items){
+  items=items.filter(i=>i&&i.file&&(/^audio\//.test(i.file.type)||AUDIO_EXTS.some(x=>i.file.name.toLowerCase().endsWith(x))));
+  if(!items.length){ showToast('No music files chosen (MP3, M4A, WAV, OGG, FLAC…)'); return; }
+  if(items.length===1) asmSelectLocal(items[0]); else asmShowBulk(items);
+}
+function asmShowPreviewMode(mode){ // 'yt' | 'local' | 'bulk'
+  document.getElementById('asm-player-wrap').style.display=mode==='yt'?'':'none';
+  document.getElementById('asm-local-wrap').style.display=mode==='local'?'':'none';
+  document.getElementById('asm-bulk').style.display=mode==='bulk'?'':'none';
+  document.getElementById('asm-scrubber-section').style.display=mode==='bulk'?'none':'';
+  document.getElementById('asm-title-row').style.display=mode==='bulk'?'none':'';
+}
+function asmResetLocal(){
+  const a=asmAudio(); if(a){ try{a.pause();}catch(e){} a.removeAttribute('src'); try{a.load();}catch(e){} }
+  if(asmLocalUrl){ URL.revokeObjectURL(asmLocalUrl); asmLocalUrl=null; }
+  asmLocalItem=null; asmBulkItems=null;
+}
+function asmSelectLocal(item){
+  asmResetLocal(); asmStopHead(); asmCurrentVideoId=null;
+  try{ if(asmPreviewPlayer&&asmPreviewReady) asmPreviewPlayer.stopVideo(); }catch(e){}
+  asmLocalItem=item;
+  asmShowPreviewMode('local');
+  document.getElementById('asm-title').value=fileTitle(item.file.name);
+  document.getElementById('asm-local-name').textContent='📁 '+(item.path||item.file.name)+' · '+fmtSize(item.file.size)+
+    (FOLDER_MODE&&!item.path?' · outside your music folder, so a copy is kept in the browser':'');
+  asmClipStart=0;asmClipEnd=0;asmVideoDuration=0;
+  const a=asmAudio();
+  asmLocalUrl=URL.createObjectURL(item.file); a.src=asmLocalUrl;
+  a.onloadedmetadata=()=>{ asmVideoDuration=isFinite(a.duration)?a.duration:0; asmClipStart=0; asmClipEnd=asmVideoDuration; asmUpdateScrubberUI(); asmStartHead(); };
+  a.onended=()=>{ if(asmLoopOn){ try{ a.currentTime=asmClipStart; a.play().catch(()=>{}); }catch(e){} } };
+  a.onerror=()=>{ if(asmLocalItem) showToast('⚠ This file can\'t be played in this browser',5000); };
+  a.play().catch(()=>{});
+  document.getElementById('asm-preview-pane').style.display='block';
+  document.querySelector('.asm-panel').scrollTop=999;
+}
+function asmShowBulk(items){
+  asmResetLocal(); asmStopHead(); asmCurrentVideoId=null;
+  try{ if(asmPreviewPlayer&&asmPreviewReady) asmPreviewPlayer.stopVideo(); }catch(e){}
+  asmBulkItems=items;
+  asmShowPreviewMode('bulk');
+  const outside=FOLDER_MODE?items.filter(i=>!i.path).length:0;
+  document.getElementById('asm-bulk').innerHTML=`<div class="asm-bulk-head">${items.length} music files</div>`+
+    items.map(i=>`<div class="asm-bulk-row">📁 ${esc(fileTitle(i.file.name))} <span style="color:var(--text-muted)">· ${fmtSize(i.file.size)}</span></div>`).join('')+
+    `<div class="asm-bulk-note">Each song starts from the beginning and plays for the Default Play Duration. You can change a song's start and length later with ✎ in the library.${outside?` ${outside} file${outside!==1?'s are':' is'} outside your music folder, so a copy is kept in the browser.`:''}</div>`;
+  document.getElementById('asm-preview-pane').style.display='block';
+  document.querySelector('.asm-panel').scrollTop=999;
 }
 
 // ── Search ─────────────────────────────────────────
@@ -4896,6 +5415,7 @@ async function asmLoadFromUrl(){
 
 // ── Select a video → show preview pane ────────────
 function asmSelectVideo(videoId,title){
+  asmResetLocal(); asmShowPreviewMode('yt');
   asmCurrentVideoId=videoId;
   asmCurrentTitle=title;
   document.getElementById('asm-title').value=title;
@@ -4940,6 +5460,7 @@ function asmOnPlayerReady(e){
 function asmWaitForDuration(){
   // Poll until duration is available
   const poll=setInterval(()=>{
+    if(asmLocalItem||asmBulkItems){clearInterval(poll);return;} // switched to a music file
     if(!asmPreviewReady)return;
     let dur=0;
     try{dur=asmPreviewPlayer.getDuration()||0;}catch(e){}
@@ -4982,9 +5503,9 @@ function asmUpdateScrubberUI(){
 function asmStartHead(){
   asmStopHead();
   asmHeadTimer=setInterval(()=>{
-    if(!asmPreviewReady||!asmVideoDuration)return;
+    if(!asmPReady()||!asmVideoDuration)return;
     let t=0;
-    try{t=asmPreviewPlayer.getCurrentTime()||0;}catch(e){return;}
+    try{t=asmP().getCurrentTime()||0;}catch(e){return;}
     const pct=t/asmVideoDuration*100;
     document.getElementById('asm-scr-head').style.left=pct+'%';
     // No clip-end enforcement here — playback continues past the end marker freely.
@@ -5002,14 +5523,14 @@ function asmToggleLoop(){
 }
 
 function asmMarkStart(){
-  if(!asmPreviewReady){return;}
-  let t=0;try{t=asmPreviewPlayer.getCurrentTime()||0;}catch(e){}
+  if(!asmPReady()){return;}
+  let t=0;try{t=asmP().getCurrentTime()||0;}catch(e){}
   asmClipStart=Math.max(0,Math.min(t,asmClipEnd-1));
   asmUpdateScrubberUI();
 }
 function asmMarkEnd(){
-  if(!asmPreviewReady){return;}
-  let t=0;try{t=asmPreviewPlayer.getCurrentTime()||0;}catch(e){}
+  if(!asmPReady()){return;}
+  let t=0;try{t=asmP().getCurrentTime()||0;}catch(e){}
   asmClipEnd=Math.max(asmClipStart+1,Math.min(t,asmVideoDuration));
   asmUpdateScrubberUI();
 }
@@ -5035,10 +5556,10 @@ function asmMarkEnd(){
         const t=pct*asmVideoDuration;
         if(asmDragging==='start'){
           asmClipStart=Math.max(0,Math.min(t,asmClipEnd-1));
-          try{asmPreviewPlayer.seekTo(asmClipStart,true);}catch(err){}
+          try{asmP().seekTo(asmClipStart,true);}catch(err){}
         } else {
           asmClipEnd=Math.max(asmClipStart+1,Math.min(t,asmVideoDuration));
-          try{asmPreviewPlayer.seekTo(asmClipEnd,true);}catch(err){}
+          try{asmP().seekTo(asmClipEnd,true);}catch(err){}
         }
         asmUpdateScrubberUI();
       };
@@ -5055,7 +5576,7 @@ function asmMarkEnd(){
       if(asmDragging)return;
       const pct=pctFromEvent(e);
       const t=pct*asmVideoDuration;
-      try{asmPreviewPlayer.seekTo(t,true);}catch(err){}
+      try{asmP().seekTo(t,true);}catch(err){}
     });
     hs.addEventListener('mousedown',e=>startDrag('start',e));
     hs.addEventListener('touchstart',e=>startDrag('start',e),{passive:false});
@@ -5071,13 +5592,15 @@ function asmMarkEnd(){
 function asmBackToSearch(){
   document.getElementById('asm-preview-pane').style.display='none';
   asmStopHead();
+  const wasLocal=asmLocalItem||asmBulkItems; asmResetLocal(); asmShowPreviewMode('yt'); if(wasLocal) return;
   asmCurrentVideoId=null;asmCurrentTitle='';
   asmVideoDuration=0;asmClipStart=0;asmClipEnd=0;
   try{asmPreviewPlayer.stopVideo();}catch(e){}
 }
 
 // ── Confirm add ────────────────────────────────────
-function asmConfirmAdd(){
+async function asmConfirmAdd(){
+  if(asmLocalItem||asmBulkItems){ await asmConfirmAddFiles(); return; }
   const title=document.getElementById('asm-title').value.trim();
   if(!title){showToast('Enter a song title');return;}
   const videoId=asmCurrentVideoId;
@@ -5108,6 +5631,49 @@ function asmConfirmAdd(){
   buildEventCheckboxes('asm-event-checks',null);
   document.querySelectorAll('#asm-team-checks input').forEach(i=>i.checked=false);updateAsmTeamRow();
   asmCurrentVideoId=null;asmCurrentTitle='';
+  closeAddSongModal();
+}
+
+// Music files: store each (path in the music folder, or a copy in the browser), one song per event
+let asmAdding=false;
+async function asmConfirmAddFiles(){
+  if(asmAdding) return;
+  const single=asmLocalItem, items=asmBulkItems||[asmLocalItem];
+  const events=getCheckedEvents('asm-event-checks');
+  if(!events.length){showToast('Select at least one event');return;}
+  let title='';
+  if(single){ title=document.getElementById('asm-title').value.trim(); if(!title){showToast('Enter a song title');return;} }
+  const tagIds=[...document.querySelectorAll('#asm-team-checks input:checked')].map(i=>i.value);
+  const startAt=single?Math.round(asmClipStart):0;
+  const dur=single?Math.round(Math.max(0,asmClipEnd-asmClipStart)):0;
+  const effectiveDur=(single&&dur>0&&Math.abs(dur-Math.round(asmVideoDuration))>2)?dur:0;
+  asmAdding=true; if(items.length>3) showToast('Adding '+items.length+' files…');
+  const added=[]; let failed=0;
+  try{
+    for(const it of items){
+      let ref;
+      try{ ref=await storeFileItem(it); }
+      catch(e){ failed++; console.warn('[Arena DJ] could not store',it.file.name,e); continue; }
+      events.forEach(evId=>{
+        const song={id:uid(),title:single?title:fileTitle(it.file.name),file:{...ref},event:evId,startAt,duration:effectiveDur};
+        if(GOAL_SIDE[evId]&&tagIds.length) song.teams=[...tagIds];
+        songs.push(song);
+      });
+      added.push({file:it.file,key:songKey({file:ref})});
+    }
+  } finally{ asmAdding=false; }
+  if(failed) showToast(`⚠ ${failed} file${failed!==1?'s':''} could not be stored — is the device's storage full?`,6000);
+  if(!added.length) return;
+  events.forEach(e=>{ delete eventQueues[e]; delete eventQueuePos[e]; });
+  if(tagIds.length) invalidateGoalQueues();
+  save();renderSongTable();buildEventButtons();refreshAllPeeks();
+  if(!failed) showToast(single?`✓ Added "${title}" to ${events.length} event${events.length>1?'s':''}`:`✓ Added ${added.length} songs to ${events.length} event${events.length>1?'s':''}`);
+  measureNewFiles(added);   // loudness, in the background
+  asmStopHead(); asmResetLocal(); asmShowPreviewMode('yt');
+  document.getElementById('asm-preview-pane').style.display='none';
+  document.getElementById('asm-title').value='';
+  buildEventCheckboxes('asm-event-checks',null);
+  document.querySelectorAll('#asm-team-checks input').forEach(i=>i.checked=false);updateAsmTeamRow();
   closeAddSongModal();
 }
 
@@ -5518,19 +6084,19 @@ function teamSongsPanel(t){
     <div class="tsp-head">Add from your library</div>
     <input type="search" class="tsp-search" id="tsp-search-${t.id}" placeholder="Search songs in your library…" aria-label="Search library" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" oninput="renderTeamSearch('${t.id}')">
     <div id="tsp-results-${t.id}"></div>
-    <div class="tsp-actions"><button class="btn btn-secondary btn-sm" onclick="openAddSongForTeam('${t.id}')">+ Add a new song from YouTube</button></div>
+    <div class="tsp-actions"><button class="btn btn-secondary btn-sm" onclick="openAddSongForTeam('${t.id}')">+ Add a new song</button></div>
   </div>`;
 }
 // Library songs that could become this team's goal song: one entry per video, goal entries preferred
 function teamSearchCandidates(teamId,query){
   const terms=normSearch(query).split(/\s+/).filter(Boolean);
-  const tagged=new Set(songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)).map(s=>s.videoId));
+  const tagged=new Set(songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)).map(songKey));
   const byVid=new Map();
   songs.forEach(s=>{
-    if(tagged.has(s.videoId)) return;
+    if(tagged.has(songKey(s))) return;
     if(terms.length&&!terms.every(w=>normSearch(s.title).includes(w))) return;
-    const cur=byVid.get(s.videoId);
-    if(!cur||(GOAL_SIDE[s.event]&&!GOAL_SIDE[cur.event])) byVid.set(s.videoId,s);
+    const cur=byVid.get(songKey(s));
+    if(!cur||(GOAL_SIDE[s.event]&&!GOAL_SIDE[cur.event])) byVid.set(songKey(s),s);
   });
   // Goal songs first, then the rest, alphabetically
   return [...byVid.values()].sort((a,b)=>(GOAL_SIDE[b.event]?1:0)-(GOAL_SIDE[a.event]?1:0)||a.title.localeCompare(b.title));
@@ -5539,11 +6105,11 @@ function renderTeamSearch(teamId){
   const box=document.getElementById('tsp-results-'+teamId);if(!box)return;
   const q=(document.getElementById('tsp-search-'+teamId)||{}).value||'';
   const all=teamSearchCandidates(teamId,q); const MAX=8;
-  if(!songs.length){box.innerHTML='<div class="tsp-empty">Your library is empty. Add a new song from YouTube below.</div>';return;}
+  if(!songs.length){box.innerHTML='<div class="tsp-empty">Your library is empty. Add a new song below.</div>';return;}
   if(!all.length){
     const terms=normSearch(q).split(/\s+/).filter(Boolean);
     const onTeam=terms.length&&songs.some(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)&&terms.every(w=>normSearch(s.title).includes(w)));
-    box.innerHTML=`<div class="tsp-empty">${!q.trim()?'Every song is already on this team.':onTeam?'“'+esc(q.trim())+'” is already on this team (see the list above).':'No songs match “'+esc(q.trim())+'”. Try “+ Add a new song from YouTube”.'}</div>`;return;}
+    box.innerHTML=`<div class="tsp-empty">${!q.trim()?'Every song is already on this team.':onTeam?'“'+esc(q.trim())+'” is already on this team (see the list above).':'No songs match “'+esc(q.trim())+'”. Try “+ Add a new song”.'}</div>`;return;}
   box.innerHTML=all.slice(0,MAX).map(s=>{
     const c=getPillColor(s.event);
     return `<div class="tsp-row">
@@ -5562,7 +6128,7 @@ function tagTeamSong(songId,teamId){
     showToast(`✓ "${s.title}" is now a ${t.name} goal song`);
   }else{
     // Not a goal song yet: add a goal entry for it (same video and clip), tagged with the team
-    songs.push({id:uid(),title:s.title,videoId:s.videoId,event:'goal_home',startAt:s.startAt||0,duration:s.duration||0,teams:[teamId]});
+    songs.push({id:uid(),title:s.title,...(isLocal(s)?{file:{...s.file}}:{videoId:s.videoId}),event:'goal_home',startAt:s.startAt||0,duration:s.duration||0,teams:[teamId]});
     showToast(`✓ Added "${s.title}" as a ${t.name} goal song`);
   }
   const q=document.getElementById('tsp-search-'+teamId)?.value||'';

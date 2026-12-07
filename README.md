@@ -29,6 +29,7 @@ It runs entirely in the browser. No installation, no server, no account required
 ## Features
 
 - **11 event pools** — Match Intro, Warm-Ups, Intermission, Game Over, Goal (Home), Goal (Away), Power Play, Box Play, Timeout, Hard Hit, Maintenance
+- **Your own music files** — add MP3/M4A/WAV/OGG/FLAC files from your device and mix them with YouTube songs on the same buttons: no ads, instant start, play without internet (buttons switch to music files automatically when the connection drops), automatic loudness levelling. In Chrome/Edge on a computer the files are played straight from your music folder (never copied or changed); other browsers keep a copy in the browser
 - **In-app YouTube search** — find and add songs without leaving the tool (free API key required — instructions in Settings)
 - **Clip scrubber** — set exactly where each song starts and ends, with a live preview before adding to your library
 - **Keyboard shortcuts** — trigger any event instantly; fully customisable, supports modifier combos like Ctrl+→
@@ -76,6 +77,14 @@ The **Now Playing bar** at the top is always visible. Use the scrubber to seek, 
 ### Adding songs
 
 Go to **Settings → + ADD SONG**. Search YouTube directly (requires a free API key — see Settings) or paste any YouTube URL. Preview the song, drag the clip handles to set exactly what part plays, then assign it to one or more events and add it.
+
+### Your own music files
+
+**Settings → + ADD SONG → 📁 From this device.** Pick one file to set its start and end with the clip scrubber, or several to add them in one go.
+
+- **Chrome or Edge on a computer:** choose your music folder once. Songs are read from that folder when played; nothing is copied and the files are never modified (start, end and fades are settings). After a browser restart you may need to click *Allow* once at the top of the page.
+- **Phones, iPads, Safari, Firefox:** these browsers can't keep links to files, so the app stores a copy in the browser's own storage on that device. On iPhone/iPad, use the Home Screen app (Safari erases site storage after 7 days without a visit in a normal tab).
+- **Moving to a new computer:** export settings as usual (the file lists the songs, not the audio), copy the music folder, import, then click *Find files* and choose the folder. Songs are matched by file name.
 
 ### Keyboard shortcuts
 
@@ -134,7 +143,7 @@ Opening `index.html` directly as a `file://` URL may cause YouTube playback issu
 
 A Progressive Web App means the site can be installed to the home screen like a native app, opens even with a flaky connection (the app itself is cached by a service worker), and picks up new versions automatically. For arena use this matters: you don't want to ask volunteers to manually update an app before each game day.
 
-**The music itself still streams from YouTube, so the device needs internet during the game.** Arena wifi is often weak: a phone hotspot is a good backup.
+**YouTube songs still stream, so they need internet during the game.** Music files from your own device play without internet, and when the connection drops the buttons switch to them automatically. Arena wifi is often weak: a phone hotspot is a good backup.
 
 The whole thing is a single HTML file with all CSS and JavaScript inline. That makes it trivial to self-host, fork, or run locally — no build tools, no `npm install`, no dependencies to manage.
 
@@ -142,13 +151,13 @@ The whole thing is a single HTML file with all CSS and JavaScript inline. That m
 
 ## Browser support
 
-Any current version of Chrome, Edge, Firefox or Safari. Best experience on Chrome or Edge on a computer, or Chrome on Android. On iPhone and iPad everything works except fades, because iOS doesn't let web pages change the volume of a YouTube video.
+Any current version of Chrome, Edge, Firefox or Safari. Best experience on Chrome or Edge on a computer, or Chrome on Android. On iPhone and iPad everything works except fades on YouTube songs, because iOS doesn't let web pages change the volume of a YouTube video (fades on your own music files do work).
 
 ---
 
 ## ⚠️ Music licensing — please read
 
-Arena DJ streams audio from YouTube. **The app does not host, own, distribute, or reproduce any music.** It is a controller that triggers YouTube videos through the YouTube IFrame API, which YouTube makes available for embedding.
+Arena DJ streams audio from YouTube or plays music files from your own device. **The app does not host, own, distribute, or reproduce any music**, and nothing is uploaded anywhere. It is a controller that triggers YouTube videos through the YouTube IFrame API, which YouTube makes available for embedding.
 
 **You are solely responsible for ensuring you have the appropriate rights and licences to publicly perform any music you play through this tool.**
 
