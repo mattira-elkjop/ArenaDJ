@@ -1607,7 +1607,7 @@ input[type=number]{width:84px}
 <div id="help-page" class="page">
   <div class="help-body">
     <div class="help-title">ARENA DJ</div>
-    <div class="help-version">Quick Start Guide · Version 7</div>
+    <div class="help-version">Quick Start Guide</div>
 
     <div class="help-section">
       <div class="help-h2">What is Arena DJ?</div>
@@ -1631,12 +1631,16 @@ input[type=number]{width:84px}
 
     <div class="help-section">
       <div class="help-h2">Getting Started</div>
-      <div class="help-h3">1 — Add Songs (Settings → Song Library → + ADD SONG)</div>
-      <p>Click <strong>+ ADD SONG</strong> to open the song browser. You can either search YouTube directly (requires a free API key — see Settings → YouTube API Key) or paste any YouTube URL. Once a video loads, use the <strong>clip scrubber</strong> to set exactly where the song starts and ends, then assign it to one or more events and click <strong>+ ADD TO LIBRARY</strong>.</p>
-      <div class="help-h3">2 — Set Defaults (Settings → Global Defaults)</div>
-      <p>Set how long songs play before auto-advancing (<strong>Default Play Duration</strong> — used for any song without an explicit clip end set), fade-out and fade-in durations, and the <strong>Announcement Fade</strong> duration. Per-song clip times override the global default.</p>
-      <div class="help-h3">3 — Go Live</div>
+      <p>Arena DJ starts with a built-in library of about 150 songs, so you can go live straight away. Make it your own step by step:</p>
+      <div class="help-h3">1 — Songs (Settings → Song Library)</div>
+      <p>Click <strong>+ ADD SONG</strong> to open the song browser. You can either search YouTube directly (requires a free API key — see Settings → YouTube API Key) or paste any YouTube URL. Once a video loads, use the <strong>clip scrubber</strong> to set exactly where the song starts and ends, then assign it to one or more events and click <strong>+ ADD TO LIBRARY</strong>. Prefer your own list from zero? Use <strong>✕ Clear Library</strong> first.</p>
+      <div class="help-h3">2 — Timings (Settings → Playback Settings)</div>
+      <p>Set how long songs play before moving on (<strong>Default Play Duration</strong> — used for any song without its own clip end), the fade-out and fade-in durations, and the <strong>Announcement Fade</strong> duration. Per-song clip times override the default.</p>
+      <div class="help-h3">3 — Buttons, teams and setups (optional)</div>
+      <p>Hide the buttons you don't need with <strong>⊞ Arrange Buttons</strong>, add team names and their goal songs in <strong>⚑ Teams</strong>, and keep separate playlists for different series in <strong>☰ Setups</strong>. Each is explained below.</p>
+      <div class="help-h3">4 — Go Live</div>
       <p>Switch to the <strong>Live</strong> tab. Press any event button to start playing. The <strong>Now Playing</strong> bar at the top is always visible across all pages.</p>
+      <div class="help-tip"><strong>Game-day checklist:</strong> sign in to YouTube (Premium avoids ads) · plug in the charger and turn off screen sleep · pick tonight's <strong>Home</strong> and <strong>Away</strong> teams · press one button to test the sound before the warm-up · have an exported backup file on the device.</div>
     </div>
 
     <div class="help-section">
@@ -1648,7 +1652,7 @@ input[type=number]{width:84px}
         <li><strong>Loop from Start</strong> — when ON, playback loops back to your start marker when the video ends, so you can keep listening while finding the right end point.</li>
         <li>Click anywhere on the scrubber track to seek the player to that position.</li>
       </ul>
-      <p>If you leave the end handle at the very end of the video, the song will use the <strong>Default Play Duration</strong> from Global Defaults for auto-advance timing.</p>
+      <p>If you leave the end handle at the very end of the video, the song will use the <strong>Default Play Duration</strong> from Playback Settings for auto-advance timing.</p>
     </div>
 
     <div class="help-section">
@@ -1661,6 +1665,7 @@ input[type=number]{width:84px}
         <li><strong>Right edge (⏭)</strong> — Skip to the next song: the current song fades out quickly (1 s), then the next one fades in. Press again during the fade to skip at once.</li>
       </ul>
       <p>When a song reaches its set end, it fades out (<em>Fade Out Duration</em>) and the next song of that button fades in (<em>Fade In Duration</em>), both in Settings → Playback. Switching to another button cuts straight to the new song, so a goal song hits immediately.</p>
+      <p><strong>iPhone and iPad:</strong> Apple doesn't let web pages change the volume of a YouTube video, so fades (including the Announcement Fade) don't work there: songs start and stop at full volume. Use a computer or an Android device if you want fades.</p>
       <div class="help-h3">Up Next</div>
       <p>The bottom strip shows the next queued song. Click <strong>⟳</strong> to re-roll to a different random song without affecting what's currently playing.</p>
       <div class="help-h3">Fewer Buttons: Hide, Move, Add Rows</div>
@@ -1680,7 +1685,7 @@ input[type=number]{width:84px}
     <div class="help-section">
       <div class="help-h2">Announcement Fade</div>
       <p>Press the <strong>Announcement Fade</strong> shortcut (default: <kbd>F</kbd>) to slowly fade the music out over a configurable number of seconds (default: 8s), then pause. This gives a smooth, professional transition before a PA announcement. Press <kbd>SPACE</kbd> afterwards to resume from where it stopped.</p>
-      <p>The fade duration can be adjusted in Settings → Global Defaults → <strong>Announcement Fade</strong>.</p>
+      <p>The fade duration can be adjusted in Settings → Playback Settings → <strong>Announcement Fade</strong>.</p>
     </div>
 
     <div class="help-section">
@@ -1699,7 +1704,9 @@ input[type=number]{width:84px}
       <div class="help-h3">Searching &amp; Filtering</div>
       <p>Use the search box to filter by title in real time. Use <strong>Filter by Event</strong> to show only songs for specific events. Click <strong>⇅</strong> or the Title column header to toggle sort order.</p>
       <div class="help-h3">Editing</div>
-      <p>Click <strong>✎ EDIT</strong> on any row to edit inline — title, URL/video ID, event, start time, and duration — without deleting and re-adding.</p>
+      <p>Click <strong>✎</strong> on any row to edit inline — title, URL/video ID, event, start time, duration and, for goal songs, which teams it belongs to — without deleting and re-adding.</p>
+      <div class="help-h3">Songs That Won't Play (⚠)</div>
+      <p>If YouTube refuses a video (removed, blocked in your country, or embedding turned off by the uploader), Arena DJ skips to the next song and marks the broken one with <strong>⚠</strong> in the library until you reload the page. Replace it with another upload of the same song. After three failures in a row playback stops, which usually means the internet connection is down.</p>
       <div class="help-h3">One Song, Multiple Events</div>
       <p>When adding a song you can select multiple events. A separate entry is created per event, so each can have its own clip times. Edit them individually afterwards if needed.</p>
     </div>
@@ -1730,16 +1737,6 @@ input[type=number]{width:84px}
     </div>
 
     <div class="help-section">
-      <div class="help-h2">Get Your Own Branded Version</div>
-      <p>Arena DJ is <strong>free to try</strong> — use it as-is for your own talkoot sessions and personal use. If your club or organisation wants to use it officially, with your own team logo, team colors, and a customised song library set up for you, that's available as a paid service.</p>
-      <p>Pricing is agreed case by case depending on the size of your organisation and how many teams you run. There's no subscription — it's a one-time setup fee.</p>
-      <div style="margin:16px 0 8px">
-        <button class="btn btn-primary" onclick="openContactModal()" style="font-size:14px;padding:10px 24px">📬 Get in touch</button>
-      </div>
-      <p style="font-size:13px">Or email directly: <a href="mailto:matti.rantakangas+arenadj@gmail.com" style="color:var(--team-primary)">matti.rantakangas+arenadj@gmail.com</a></p>
-    </div>
-
-    <div class="help-section">
       <div class="help-h2">Team Goal Songs</div>
       <p>Different teams can have their own goal song. In <strong>Settings → ⚑ Teams</strong> add the team names, then click a team's <strong>▸ goal songs</strong> to search your library and <strong>+ Add</strong> songs, remove them with ✕, or <strong>+ Add a new song from YouTube</strong> (Goal and the team are ticked for you). A library song that isn't a goal song yet is added as a Home goal song for that team, and the original stays where it was. You can also tag songs when adding them, or when editing a goal song in the library (<strong>Team song for</strong>). Removing a song from a team keeps it in your library as a normal goal song. On game day choose <strong>Home</strong> and <strong>Away</strong> above the event buttons: Goal Home and Goal Away then play each team's own songs. If a side has no team picked — or the team has no tagged song — the button plays the normal untagged goal songs.</p>
       <p>The matchup survives a refresh or crash during the game, and clears itself automatically 6 hours after the last goal song, so the next game day starts clean. Tap <strong>✕</strong> to clear it manually.</p>
@@ -1760,6 +1757,16 @@ input[type=number]{width:84px}
         <li><strong>Hard Hit</strong> — Big body check moment.</li>
         <li><strong>Maintenance</strong> — Play stopped for ice or board repair.</li>
       </ul>
+    </div>
+
+    <div class="help-section">
+      <div class="help-h2">Get Your Own Branded Version</div>
+      <p>Arena DJ is <strong>free to try</strong> — use it as-is for your own talkoot sessions and personal use. If your club or organisation wants to use it officially, with your own team logo, team colors, and a customised song library set up for you, that's available as a paid service.</p>
+      <p>Pricing is agreed case by case depending on the size of your organisation and how many teams you run. There's no subscription — it's a one-time setup fee.</p>
+      <div style="margin:16px 0 8px">
+        <button class="btn btn-primary" onclick="openContactModal()" style="font-size:14px;padding:10px 24px">📬 Get in touch</button>
+      </div>
+      <p style="font-size:13px">Or email directly: <a href="mailto:matti.rantakangas+arenadj@gmail.com" style="color:var(--team-accent)">matti.rantakangas+arenadj@gmail.com</a></p>
     </div>
   </div>
 </div>

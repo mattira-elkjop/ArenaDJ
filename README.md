@@ -35,10 +35,15 @@ It runs entirely in the browser. No installation, no server, no account required
 - **Announcement fade** — one key slowly fades the music out for PA announcements, then pauses so you can resume afterwards
 - **Shuffle queues** — each event cycles in shuffled order, no repeats until the pool is exhausted
 - **Up Next picker** — see and re-roll the next song per event without interrupting what's playing
-- **Configurable fades** — set fade-in and fade-out durations globally
+- **Fades** — fade-in and fade-out at clip end, a quick 1 s fade when you skip, all configurable per setup (computers and Android; iOS doesn't allow web pages to change YouTube volume)
+- **Team goal songs** — give each team its own goal song; pick tonight's Home and Away teams on the Live page and the Goal buttons play the right songs (the matchup clears itself 6 h after the last goal song)
 - **Hide and arrange buttons** — on phones and computers: swap buttons, hide the ones you don't need (songs are kept), bring them back from a Hidden tray; on computers also columns, sizes and rows anywhere
-- **Setups** — several complete playlists on one device (e.g. "Junior games" with 3 buttons, "Men's series" with all 11), switched from the Live page; each has its own songs, visible buttons, layout, names and timings
+- **Setups** — several complete playlists on one device (e.g. "Junior games" with 3 buttons, "Men's series" with all 11), switched from the Live page; each has its own songs, visible buttons, layout, names and timings. Start a new one as a copy, empty, empty but keeping your team goal songs, or from the built-in library
 - **Import / Export** — back up a setup (or all setups in one file) to JSON and restore on any device
+- **Song search inside each button** — open a button's Up Next strip to search its songs by name and pick the next one
+- **Broken-video handling** — videos YouTube refuses are skipped automatically and marked ⚠ in the library
+- **Fits any screen** — the Live page scales itself to fill a laptop, a big TV or a phone
+- **Club branding** — `?team=<id>` gives a club its own colours and logo
 - **Default library from repo** — the built-in song library lives in `arena-dj-settings.json` so it can be updated without touching the app code
 - **Installable PWA** — add to home screen on Android or iOS; works like a native app and updates automatically
 - **Mobile-friendly** — bottom navigation, swipe gestures on event buttons, touch-optimised scrubber
@@ -61,7 +66,9 @@ Press any event button to start playing from that event's shuffled queue. Left e
 
 **Arrange** (Settings → ⊞ Arrange Buttons, on phone or computer; or ⊞ Arrange on the Live page on a computer): tap one button then another to swap them (or drag, on a computer), **Hide** buttons you don't need, and tap hidden ones in the *Hidden buttons* strip to bring them back. On a computer you can also set columns/sizes and add rows anywhere with **+ Row here**.
 
-**Setups:** Settings → ☰ Setups creates more playlists (copy of the current one, empty, or the built-in library). With two or more, a *Setup ▾* menu appears on the Live page. Teams, shortcuts and the API key are shared by all setups.
+**Setups:** Settings → ☰ Setups creates more playlists (copy of the current one, empty, empty but keeping team goal songs, or the built-in library). With two or more, a *Setup ▾* menu appears on the Live page. Teams, shortcuts and the API key are shared by all setups.
+
+**Teams:** add team names in Settings → ⚑ Teams and give each its own goal songs (search the library, or add a new song from YouTube, right in the Teams window). On game day pick **Home** and **Away** above the buttons.
 
 The **Now Playing bar** at the top is always visible. Use the scrubber to seek, or drag the amber handle to extend or shorten the current clip on the fly.
 
@@ -82,6 +89,7 @@ Default layout — all remappable in Settings:
 | `P` | Power Play |
 | `B` | Box Play |
 | `T` | Timeout |
+| — | Intermission, Game Over, Hard Hit, Maintenance (no default key; set one in Settings if you want) |
 | `→` | Next song (current event) |
 | `←` | Replay from start |
 | `F` | Announcement fade |
@@ -93,7 +101,7 @@ On Android: open the site in Chrome, tap the three-dot menu → **Install app**.
 
 ### Updating the default song library
 
-Edit `arena-dj-settings.json` in the repo root and commit. No changes to `index.html` needed. Users who click **↺ Reset to Default** in Settings will get the updated library fetched fresh from the repo (their playback settings are kept).
+Edit `arena-dj-settings.json` in the repo root and commit (it's an exported settings file, so the easiest way is to build the library in the app, ↓ Export, and replace the file). No changes to `index.html` needed. Users who click **↺ Reset to Default** in Settings will get the updated library fetched fresh from the repo (their playback settings are kept).
 
 To start a playlist from scratch, click **✕ Clear Library** in Settings: all songs are removed, every other setting is kept, and the default library is not reloaded automatically afterwards.
 
@@ -123,7 +131,9 @@ Opening `index.html` directly as a `file://` URL may cause YouTube playback issu
 
 ## Built as a PWA — why?
 
-A Progressive Web App means the site can be installed to the home screen like a native app, works offline via a service worker cache, and updates silently in the background when you push a new version. For arena use this matters: you don't want to depend on a stable internet connection mid-game, and you don't want to ask volunteers to manually update an app before each game day.
+A Progressive Web App means the site can be installed to the home screen like a native app, opens even with a flaky connection (the app itself is cached by a service worker), and picks up new versions automatically. For arena use this matters: you don't want to ask volunteers to manually update an app before each game day.
+
+**The music itself still streams from YouTube, so the device needs internet during the game.** Arena wifi is often weak: a phone hotspot is a good backup.
 
 The whole thing is a single HTML file with all CSS and JavaScript inline. That makes it trivial to self-host, fork, or run locally — no build tools, no `npm install`, no dependencies to manage.
 
@@ -131,7 +141,7 @@ The whole thing is a single HTML file with all CSS and JavaScript inline. That m
 
 ## Browser support
 
-Tested and working on Chrome 120+, Edge 120+, Firefox 121+, and Safari 17+. Best experience on Chrome (desktop and Android).
+Any current version of Chrome, Edge, Firefox or Safari. Best experience on Chrome or Edge on a computer, or Chrome on Android. On iPhone and iPad everything works except fades, because iOS doesn't let web pages change the volume of a YouTube video.
 
 ---
 
@@ -141,7 +151,7 @@ Arena DJ streams audio from YouTube. **The app does not host, own, distribute, o
 
 **You are solely responsible for ensuring you have the appropriate rights and licences to publicly perform any music you play through this tool.**
 
-If you use Arena DJ at a ticketed event or in any public venue, you likely need a performing rights licence from your country's relevant organisation — in Finland that is [Teosto](https://www.teosto.fi/), in Sweden [STIM](https://www.stim.se/), in Norway [TONO](https://www.tono.no/), and so on. Many sports clubs and arenas already hold blanket licences that cover this. Check with your club or venue before using this tool at a public event.
+If you use Arena DJ at a ticketed event or in any public venue, you likely need a performing rights licence from your country's relevant organisation — in Finland that is [Teosto](https://www.teosto.fi/) together with [Gramex](https://www.gramex.fi/) (for recorded music), in Sweden [STIM](https://www.stim.se/), in Norway [TONO](https://www.tono.no/), and so on. Many sports clubs and arenas already hold blanket licences that cover this. Check with your club or venue before using this tool at a public event.
 
 The author of this software accepts no responsibility for any copyright infringement resulting from your use of this tool. By using Arena DJ you agree that music licensing is your own responsibility.
 
@@ -151,7 +161,7 @@ The author of this software accepts no responsibility for any copyright infringe
 
 Arena DJ is free and open-source for non-commercial use under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
-If you represent a club or organisation and want a customised version — your team's branding, your own default song library, your event names and structure — I'm happy to discuss it. Pricing is negotiated case by case depending on the size of the organisation and the scope of work.
+If you represent a club or organisation and want a customised version — your team's branding, your own default song library, your event names and structure — I'm happy to discuss it. Branding works through a link like `https://mattira-elkjop.github.io/ArenaDJ/?team=<club>`: the club's colours and logo appear in the app, and everything else stays the same. Pricing is negotiated case by case depending on the size of the organisation and the scope of work.
 
 **Contact:** [matti.rantakangas+arenadj@gmail.com](mailto:matti.rantakangas+arenadj@gmail.com)
 
@@ -159,7 +169,7 @@ If you represent a club or organisation and want a customised version — your t
 
 ## License
 
-© 2025 Matti Rantakangas
+© 2025–2026 Matti Rantakangas
 
 This project is licensed under **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**.
 
