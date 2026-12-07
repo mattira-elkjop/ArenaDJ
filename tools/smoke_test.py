@@ -178,6 +178,27 @@ with sync_playwright() as p:
           o1.index("timeout") == o0.index("final") and o1.index("final") == o0.index("timeout") and not errs)
     pg.close()
 
+    # 6d. Skip while playing: quick fade-out, then the next song; second press skips at once
+    pg, errs = open_page(b, 1440, 900)
+    pg.evaluate("""()=>{ytReady=true;window.__vols=[];window.__loads=[];
+        player={_v:100,_st:1,setVolume(v){this._v=v;window.__vols.push(Math.round(v));},getVolume(){return this._v},
+          loadVideoById(o){window.__loads.push(o.videoId);this._st=1;},getCurrentTime(){return 0},getDuration(){return 0},
+          stopVideo(){this._st=5},pauseVideo(){this._st=2},playVideo(){this._st=1},getPlayerState(){return this._st},seekTo(){}};
+        const s=poolFor('intermission')[0];playSong(s,'intermission');}""")
+    pg.wait_for_timeout(2600)  # let the normal fade-in finish
+    pg.evaluate("()=>{window.__loads=[];window.__vols=[];}")
+    pg.evaluate("()=>skipToNext('intermission')"); pg.wait_for_timeout(500)
+    mid = pg.evaluate("({loads:window.__loads.length, minVol:Math.min(...window.__vols)})")
+    pg.wait_for_timeout(800)
+    after = pg.evaluate("window.__loads.length")
+    pg.evaluate("()=>{window.__loads=[];skipToNext('intermission');skipToNext('intermission');}")
+    double = pg.evaluate("window.__loads.length")
+    pg.evaluate("()=>{player._st=2;isPaused=true;window.__loads=[];skipToNext('intermission');}")
+    paused = pg.evaluate("window.__loads.length")
+    check(f"skip fade: fading mid-way {mid}, next song after fade {after}, double press {double}, while paused {paused}",
+          mid["loads"] == 0 and 0 < mid["minVol"] < 100 and after == 1 and double == 1 and paused == 1 and not errs)
+    pg.close()
+
     # 6c. Team goal songs from the Teams window
     pg, errs = open_page(b, 390, 844)
     pg.evaluate("()=>{teams=[{id:'t_a',name:'Team A'}];save();switchPage('settings');openTeamsModal();}")

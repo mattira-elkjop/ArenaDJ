@@ -56,6 +56,7 @@ Export uses the native "Save as" picker (`showSaveFilePicker`, Chrome/Edge deskt
 
 ### Playback
 - One hidden YouTube IFrame player (`player`). `playSong(song, eid)` → `loadVideoById({startSeconds})`, fade-in, scrubber, `scheduleAdvance()` for clip end and fade-out, then `autoAdvanceToNext`.
+- **Skip fade:** `skipToNext` (⏭ zone, swipe, Next-song shortcut) fades the current song out over `SKIP_FADE_SECS` (1 s) when it is audibly playing, then `playNextNow` starts the next with the normal fade-in; a second press during the fade (`skipFadeEid`) skips at once; paused/idle and iOS (ignores `setVolume`, `IS_IOS`) skip instantly. Clip end already does fade-out (`fadeDuration`) → next with fade-in. Event switches cut on purpose (goal songs must hit immediately). The delayed fade-in start is cancellable (`fadeInStartT`, cleared by `clearTimers`). `resumePlayback` restores volume 100 when there is no fade-in (a pause can interrupt a fade).
 - Shuffle queue per event: `buildQueue` → `consumeNext` / `peekNext`. **Always get an event's songs through `poolFor(eid)`**, never `songs.filter(s=>s.event===eid)`, because goal pools depend on the team matchup.
 - **Pre-roll ad and buffering compensation:** the clip window is wall-clock based, so `tickProgress` re-anchors it (`resyncWindowTo`) on the first frame and when the player time jumps to the song's start point (end of an ad). User seeks call `noteUserSeek()` so they aren't mistaken for ads.
 - **YouTube errors** (`onYTError`): the song is marked broken for the session (⚠ in the library), shuffle skips it, playback auto-advances, and it stops after 3 failures in a row.
@@ -98,6 +99,7 @@ YouTube Data API key (user-supplied, Settings) for in-app search in the Add Song
 - **Ad blocking / raw-stream tricks** (ShadeTube / YoutubeExplode-style client spoofing): rejected. It breaks YouTube's terms, needs a server or a native app, and breaks often. Recommended fix for ads: YouTube Premium signed in on the DJ device.
 - **YouTube Music playlist export** (backup links page, or real playlists via OAuth): planned but parked.
 - **Pre-buffering Up Next songs** with hidden players: discussed, parked.
+- **True overlapping crossfade** (two alternating hidden YouTube players): discussed Dec 2026, rejected for now: iOS ignores volume (both songs would play at full volume), pre-roll ads land inside the crossfade, extra memory and playback state. Built instead: quick fade-out on skip + existing fade-out/fade-in at clip end.
 - **Own MP3 uploads** (Web Audio API, no ads, real volume normalisation, offline): the best long-term path away from YouTube if needed; not started.
 - **Licensing:** venues need Teosto + Gramex licences for public playback regardless of source. The app is a tool and doesn't change that.
 

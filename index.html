@@ -1658,8 +1658,9 @@ input[type=number]{width:84px}
       <ul>
         <li><strong>Left edge (↺)</strong> — Replay the current song from its start time.</li>
         <li><strong>Middle</strong> — Play / Pause / Resume toggle for that event.</li>
-        <li><strong>Right edge (⏭)</strong> — Skip to the next song immediately.</li>
+        <li><strong>Right edge (⏭)</strong> — Skip to the next song: the current song fades out quickly (1 s), then the next one fades in. Press again during the fade to skip at once.</li>
       </ul>
+      <p>When a song reaches its set end, it fades out (<em>Fade Out Duration</em>) and the next song of that button fades in (<em>Fade In Duration</em>), both in Settings → Playback. Switching to another button cuts straight to the new song, so a goal song hits immediately.</p>
       <div class="help-h3">Up Next</div>
       <p>The bottom strip shows the next queued song. Click <strong>⟳</strong> to re-roll to a different random song without affecting what's currently playing.</p>
       <div class="help-h3">Fewer Buttons: Hide, Move, Add Rows</div>
@@ -2507,7 +2508,9 @@ function playSong(song,eid){
   updateNowPlaying(song,eid);startProgress();updateSpaceBtn(true);
 
   if(fadeIn>0){
-    setTimeout(()=>{
+    clearTimeout(fadeInStartT);
+    fadeInStartT=setTimeout(()=>{
+      fadeInStartT=null;
       if(fadeInInterval)clearInterval(fadeInInterval);
       const steps=Math.max(10,fadeIn*10),ms=(fadeIn*1000)/steps,vs=100/steps;let s=0;
       fadeInInterval=setInterval(()=>{s++;player.setVolume(Math.min(100,vs*s));if(s>=steps){clearInterval(fadeInInterval);fadeInInterval=null;player.setVolume(100);}},ms);
@@ -2550,8 +2553,36 @@ function autoAdvanceToNext(eid){
   if(song){consumeNext(eid);playSong(song,eid);}
   else{setActiveBtn(eid,false);clearNowPlaying();currentEventId=null;updateSpaceBtn(false);nextSong[eid]=null;updateUpNext(eid);}
 }
+// Skipping while a song plays: quick fade-out of the current song, then the next one starts with
+// the normal fade-in. (A true overlapping crossfade would need a second YouTube player: rejected as
+// too heavy and unreliable on iPhones and with pre-roll ads.) A second press during the quick fade
+// skips immediately. iPhones/iPads ignore setVolume, so there the skip stays instant.
+const SKIP_FADE_SECS=1;
+const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let skipFadeEid=null, fadeInStartT=null;
 function skipToNext(eid){
-  clearTimers();if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
+  let playing=false;
+  try{playing=!!(ytReady&&player&&currentEventId===eid&&!isPaused&&player.getPlayerState()===1);}catch(e){}
+  const secondPress=skipFadeEid===eid;
+  if(autoAdvanceTimeout){clearTimeout(autoAdvanceTimeout);autoAdvanceTimeout=null;}
+  if(fadeInterval){clearInterval(fadeInterval);fadeInterval=null;}
+  if(fadeInInterval){clearInterval(fadeInInterval);fadeInInterval=null;}
+  if(fadeInStartT){clearTimeout(fadeInStartT);fadeInStartT=null;}
+  skipFadeEid=null;
+  if(playing&&!secondPress&&!IS_IOS&&SKIP_FADE_SECS>0){
+    skipFadeEid=eid;
+    let vol=100;try{vol=player.getVolume();}catch(e){}
+    const steps=12,ms=SKIP_FADE_SECS*1000/steps;let s=0;
+    fadeInterval=setInterval(()=>{
+      s++;try{player.setVolume(Math.max(0,vol*(1-s/steps)));}catch(e){}
+      if(s>=steps){clearInterval(fadeInterval);fadeInterval=null;skipFadeEid=null;playNextNow(eid);}
+    },ms);
+    return;
+  }
+  playNextNow(eid);
+}
+function playNextNow(eid){
+  clearTimers();
   if(player)player.stopVideo&&player.stopVideo();
   const song=nextSong[eid]||peekNext(eid);
   if(song){consumeNext(eid);playSong(song,eid);}
@@ -2562,6 +2593,8 @@ function replayCurrent(eid){
   playSong(currentSong,eid);
 }
 function clearTimers(){
+  skipFadeEid=null; // any other action cancels a pending quick skip-fade
+  if(fadeInStartT){clearTimeout(fadeInStartT);fadeInStartT=null;}
   if(autoAdvanceTimeout){clearTimeout(autoAdvanceTimeout);autoAdvanceTimeout=null;}
   if(fadeInterval){clearInterval(fadeInterval);fadeInterval=null;}
   if(progressInterval){clearInterval(progressInterval);progressInterval=null;}
@@ -2620,7 +2653,7 @@ function spacebarAction(){
 function resumePlayback(){
   if(!currentSong||!lastEventId)return;
   const fadeIn=Math.max(0,globalConfig.fadeInDuration||0);
-  if(fadeIn>0)player.setVolume(0);
+  player.setVolume(fadeIn>0?0:100); // 100 also undoes a fade that a pause interrupted
   // Seek to where we paused, then play
   const seekPos=scrubOffset+scrubPausedElapsed;
   noteUserSeek();
