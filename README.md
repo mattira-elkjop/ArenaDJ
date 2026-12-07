@@ -84,7 +84,8 @@ Go to **Settings → + ADD SONG**. Search YouTube directly (requires a free API 
 
 - **Chrome or Edge on a computer:** choose your music folder once. Songs are read from that folder when played; nothing is copied and the files are never modified (start, end and fades are settings). After a browser restart you may need to click *Allow* once at the top of the page.
 - **Phones, iPads, Safari, Firefox:** these browsers can't keep links to files, so the app stores a copy in the browser's own storage on that device. On iPhone/iPad, use the Home Screen app (Safari erases site storage after 7 days without a visit in a normal tab).
-- **Moving to a new computer:** export settings as usual (the file lists the songs, not the audio), copy the music folder, import, then click *Find files* and choose the folder. Songs are matched by file name.
+- **Moving to a new computer:** export settings as usual (the file lists the songs, not the audio), copy the music folder, import, then click *Find files* and choose the folder. Songs are matched by file name, or by file size when a file was renamed (only when the size is unique).
+- **Fixing one song by hand:** press 📂 next to a missing song in Settings (or ✎ → *Change file…* on any music file) and pick the file. Clip settings and buttons stay. A file of a different size is still used, with a warning that it might not be the same song and an UNDO button.
 
 ### Keyboard shortcuts
 

@@ -23,7 +23,8 @@ What it checks:
   * music files (v10): add one (preview, clip, title) or several, stored copy, playback from the start point,
     YouTube stops, gain fades, pause/resume/stop, loudness, missing file ⚠ + relink, offline prefers files,
     export/import of file references, team copy, clean-up of unused copies, phone layout;
-    music-folder mode with a simulated folder: play from the folder, Allow notice, find moved files by name
+    music-folder mode with a simulated folder: play from the folder, Allow notice, find moved files by name and renamed ones by size;
+    renamed files matched by size only when unambiguous; 📂 pick a song's file by hand (other size: used, with warning + UNDO)
   * game-day safety: offline and storage-full notices, wake lock + leave warning while playing,
     backup age, iPhone Safari "add to Home Screen" notice
 Exit code 0 = all passed.
@@ -411,6 +412,33 @@ with sync_playwright() as p:
     pg.evaluate("()=>relinkFromFiles([__wav(6,0.3,'Gone.wav')])"); pg.wait_for_timeout(800)
     r = pg.evaluate("({miss:Object.keys(missingFiles).length,copy:songs.find(s=>s.id==='mf1').file.copy,note:document.getElementById('sys-notices').textContent.trim()})")
     check(f"files: picking the file again fixes it ({r['copy']})", r["miss"] == 0 and r["copy"] != "c_nothere" and r["note"] == "")
+    # renamed files: found by size when picking files again (only when unambiguous); 📂 picks a song's file by hand
+    pg.evaluate("""()=>{songs.push({id:'rn1',title:'Renamed Song',file:{name:'Old_Name.wav',size:112044,copy:'c_gone1'},event:'timeout',startAt:2,duration:0},
+                                  {id:'rn2',title:'Pick Me',file:{name:'Pick.wav',size:96044,dur:6,copy:'c_gone2'},event:'hit',startAt:1,duration:0});save();}""")
+    pg.evaluate("()=>checkLocalFiles()"); pg.wait_for_timeout(400)
+    btn = pg.evaluate("[...document.querySelectorAll('#song-tbody tr')].filter(t=>/Renamed Song|Pick Me/.test(t.textContent)).every(t=>!!t.querySelector('.btn-locate'))")
+    pg.evaluate("()=>relinkFromFiles([__wav(7,0.3,'New Name.wav')])"); pg.wait_for_timeout(800)
+    r = pg.evaluate("({f:songs.find(s=>s.id==='rn1').file, still:!!missingFiles['file:c_gone2']})")
+    check(f"files: a renamed file is matched by its size when picking files again; missing songs show 📂 ({r['f']['name']})",
+          btn and r["f"]["name"] == "New Name.wav" and r["f"]["copy"] != "c_gone1" and r["still"])
+    pg.evaluate("""()=>{songs.push({id:'am1',title:'Twin A',file:{name:'A.wav',size:136044,copy:'c_am1'},event:'hit',startAt:0,duration:0},
+                                  {id:'am2',title:'Twin B',file:{name:'B.wav',size:136044,copy:'c_am2'},event:'hit',startAt:0,duration:0});save();}""")
+    pg.evaluate("()=>checkLocalFiles()"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>relinkFromFiles([__wav(8.5,0.3,'C.wav')])"); pg.wait_for_timeout(600)
+    check("files: two missing songs of the same size are not guessed (no wrong match)",
+          pg.evaluate("songs.filter(s=>s.id==='am1'||s.id==='am2').every(s=>/^c_am/.test(s.file.copy))"))
+    pg.evaluate("()=>{songs=songs.filter(s=>s.id!=='am1'&&s.id!=='am2');save();}")
+    locate_dialogs = []; pg.on("dialog", lambda d: locate_dialogs.append(d.message))
+    pg.evaluate("()=>useLocatedFile(songs.find(s=>s.id==='rn2'),{file:__wav(6,0.3,'Pick_v2.wav'),path:null})"); pg.wait_for_timeout(600)
+    same = pg.evaluate("({n:songs.find(s=>s.id==='rn2').file.name,start:songs.find(s=>s.id==='rn2').startAt,miss:Object.keys(missingFiles).length,undo:!!document.querySelector('#toast .toast-action')})")
+    pg.evaluate("()=>useLocatedFile(songs.find(s=>s.id==='rn2'),{file:__wav(10,0.9,'Other recording.wav'),path:null})"); pg.wait_for_timeout(1500)
+    diff = pg.evaluate("({f:songs.find(s=>s.id==='rn2').file,toast:document.getElementById('toast').textContent})")
+    pg.click("#toast .toast-action"); pg.wait_for_timeout(300)
+    back = pg.evaluate("songs.find(s=>s.id==='rn2').file.name")
+    check(f"files: 📂 pick: same size used quietly; other size used too, with a warning + UNDO; start time kept ({same}, back={back})",
+          not locate_dialogs and same["n"] == "Pick_v2.wav" and same["start"] == 1 and same["miss"] == 0 and not same["undo"]
+          and diff["f"]["name"] == "Other recording.wav" and diff["f"]["size"] == 160044 and diff["f"].get("dur") == 10
+          and "might not be the same" in diff["toast"] and "0:06 → 0:10" in diff["toast"] and back == "Pick_v2.wav")
     # offline: buttons with both kinds play only music files
     pg.evaluate("()=>{songs.push({id:'yt_i',title:'YT Int',videoId:'abcdefghijk',event:'intermission',startAt:0,duration:0});}")
     pg.context.set_offline(True); pg.evaluate("()=>window.dispatchEvent(new Event('offline'))")
@@ -478,6 +506,11 @@ with sync_playwright() as p:
     pg.evaluate("()=>findMissingFiles()"); pg.wait_for_timeout(800)
     r = pg.evaluate("({path:songs.find(s=>s.id==='p2').file.path,miss:Object.keys(missingFiles).length})")
     check(f"folder: 'Find files' finds a moved file by name ({r})", r["path"] == "Other.wav" and r["miss"] == 0)
+    pg.evaluate("""async()=>{const f=__tree.Goals['Horn.wav'];const g=new File([await f.arrayBuffer(),new Uint8Array(10)],'Horn (live).wav');
+        delete __tree.Goals['Horn.wav'];__tree.Goals['Horn (live).wav']=g;songs.find(s=>s.id==='p1').file.size=g.size;save();await checkLocalFiles();}""")
+    pg.wait_for_timeout(300); pg.evaluate("()=>findMissingFiles()"); pg.wait_for_timeout(800)
+    r = pg.evaluate("({f:songs.find(s=>s.id==='p1').file,miss:Object.keys(missingFiles).length})")
+    check(f"folder: 'Find files' also finds a renamed file by its size ({r['f']['path']})", r["f"]["path"] == "Goals/Horn (live).wav" and r["f"]["name"] == "Horn (live).wav" and r["miss"] == 0)
     pg.evaluate("()=>{switchPage('settings');openAddSongModal();asmSwitchTab('file');}")
     check("folder: the Add Song file tab shows the music folder", pg.evaluate("/Music folder: Music/.test(document.getElementById('asm-file-hint').textContent) && /Choose music files/.test(document.getElementById('asm-file-btn').textContent)"))
     check("folder: no page errors", not errs)

@@ -522,9 +522,13 @@ input[type=number]{width:84px}
 @media(max-width:640px){#toast{white-space:normal;text-align:center;width:max-content;line-height:1.35}}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.has-action.show{pointer-events:auto}
+#toast.has-action{white-space:normal;display:flex;align-items:center;gap:4px;width:max-content;max-width:min(760px,calc(100 * var(--vw) - 24px));line-height:1.4;text-align:left}
+#toast .toast-action{flex-shrink:0}
 #toast .toast-action{margin-left:14px;background:none;border:1px solid var(--team-accent);color:var(--team-accent);border-radius:4px;padding:3px 12px;font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
 #toast .toast-action:hover{background:rgba(255,255,255,.08)}
 .lib-file{color:var(--text-muted);font-family:var(--font-ui);font-size:12px;word-break:break-word}
+.lib-file-change{font-family:var(--font-ui);font-size:12px;color:var(--team-accent);cursor:pointer;text-decoration:underline;white-space:nowrap}
+.btn-locate{border-color:#d4a017!important}
 .lib-file-icon{margin-right:5px;font-size:.9em}
 .io-backup-age{font-family:var(--font-ui);font-size:11px;color:var(--text-muted);letter-spacing:.5px}
 .io-backup-age .stale{color:#e8b64a}
@@ -1593,7 +1597,7 @@ input[type=number]{width:84px}
             <th>Start</th>
             <th>Duration</th>
             <th>Video ID</th>
-            <th style="width:120px"></th>
+            <th style="width:150px"></th>
           </tr>
         </thead>
         <tbody id="song-tbody">
@@ -1769,8 +1773,8 @@ input[type=number]{width:84px}
         <li><strong>Computer with Chrome or Edge:</strong> the first time, choose the folder where you keep your music. Arena DJ plays the files straight from that folder: nothing is copied and your files are never changed (start, end and fades are just settings). After the browser restarts you may need to press <strong>Allow</strong> once at the top of the page; choose <em>Allow on every visit</em> if Chrome offers it. Keep the folder on the computer itself, not as “online-only” cloud files.</li>
         <li><strong>Phones, iPads, Safari and Firefox:</strong> these browsers can't remember where a file is, so Arena DJ keeps a copy of it in the browser on that device. On iPhone and iPad use Arena DJ from the Home Screen, or Safari may erase the copies after a week away.</li>
         <li><strong>No internet?</strong> Buttons that have both kinds of songs automatically play only the music files until the connection is back.</li>
-        <li><strong>New computer:</strong> ↓ Export lists your songs but doesn't contain the music. Copy your music folder to the new computer, ↑ Import the settings file, then press <strong>Find files</strong> at the top of the page and choose the folder: songs are found by file name, even if you reorganised the folder.</li>
-        <li>A file that can't be found is marked <strong>⚠</strong> and skipped.</li>
+        <li><strong>New computer:</strong> ↓ Export lists your songs but doesn't contain the music. Copy your music folder to the new computer, ↑ Import the settings file, then press <strong>Find files</strong> at the top of the page and choose the folder: songs are found by file name, even if you reorganised the folder. A renamed file is found too when its size is the same as before.</li>
+        <li>A file that can't be found is marked <strong>⚠</strong> and skipped. To fix one by hand (for example a file you renamed), press <strong>📂</strong> next to the song in Settings and pick the file. You can also pick a different file for any music-file song: press ✎ and then <strong>Change file…</strong>. Its start time, length and buttons stay. If the new file's size is different, Arena DJ still uses it but warns you that it might not be the same song, with an <strong>UNDO</strong> button.</li>
       </ul>
       <p>Use music you have the right to use (bought downloads, the club's own recordings). Public playback still needs the venue's Teosto and Gramex licences, whatever the source.</p>
     </div>
@@ -2437,6 +2441,7 @@ function migrateImport(data){
       if(typeof f.path==='string') s.file.path=f.path;
       if(typeof f.copy==='string') s.file.copy=f.copy;
       if(typeof f.gainDb==='number') s.file.gainDb=f.gainDb;
+      if(typeof f.dur==='number') s.file.dur=f.dur;
     });
     data.songs=stripWarmupTiming(data.songs);
   }
@@ -2701,6 +2706,19 @@ async function findMissingFiles(){
       for(const x of c){ try{ if((await x.handle.getFile()).size===s.file.size){ best=x; break; } }catch(e){} }
       map[songKey(s)]={path:best.path};
     }
+    // Renamed files: same size (a rename doesn't change it) and only one such file in the folder
+    const left=still.filter(s=>!map[songKey(s)]&&s.file.size>0);
+    if(left.length){
+      const bySize=new Map();
+      for(const list of index.values()) for(const x of list){ try{ const z=(await x.handle.getFile()).size; if(!bySize.has(z)) bySize.set(z,[]); bySize.get(z).push(x); }catch(e){} }
+      const used=new Set(Object.values(map).map(m=>m.path));
+      const sizeCount={}; left.forEach(s=>{ const k=songKey(s); sizeCount[s.file.size]=(sizeCount[s.file.size]||new Set()).add(k); });
+      for(const s of left){
+        if(sizeCount[s.file.size].size>1) continue;        // two missing songs of the same size: can't tell them apart
+        const c=(bySize.get(s.file.size)||[]).filter(x=>!used.has(x.path));
+        if(c.length===1){ map[songKey(s)]={path:c[0].path,name:c[0].path.split('/').pop()}; used.add(c[0].path); }
+      }
+    }
     relinkSongs(map);
   }else{
     const inp=document.getElementById('relink-file-input'); if(inp){ inp.value=''; inp.click(); }
@@ -2709,27 +2727,93 @@ async function findMissingFiles(){
 async function relinkFromFiles(fileList){
   const files=[...(fileList||[])]; if(!files.length) return;
   const still=songs.filter(s=>isLocal(s)&&missingFiles[songKey(s)]);
-  const map={};
+  const map={}, usedFiles=new Set();
+  const sizeKeys={}; still.forEach(s=>{ (sizeKeys[s.file.size]=sizeKeys[s.file.size]||new Set()).add(songKey(s)); });
   for(const s of still){
     const k=songKey(s); if(map[k]) continue;
     const same=files.filter(f=>f.name.toLowerCase()===String(s.file.name||'').toLowerCase());
-    const f=same.find(x=>x.size===s.file.size)||same[0]; if(!f) continue;
+    let f=same.find(x=>x.size===s.file.size)||same[0];
+    if(!f&&s.file.size>0&&sizeKeys[s.file.size].size===1){       // renamed: same size, and unambiguous both ways
+      const bySize=files.filter(x=>x.size===s.file.size&&!usedFiles.has(x)); if(bySize.length===1) f=bySize[0]; }
+    if(!f) continue;
+    usedFiles.add(f);
     const key='c_'+uid();
     try{ await mediaDB.put('blobs',key,f); }catch(e){ showToast('⚠ Not enough storage for the music files: '+(e&&e.message||e),6000); break; }
-    map[k]={copy:key,size:f.size};
+    map[k]={copy:key,size:f.size,name:f.name};
   }
   relinkSongs(map);
 }
-function relinkSongs(map){
+// map: old songKey → new file fields ({path} or {copy}, optionally name/size/dur). Fixes every setup.
+function relinkSongs(map,msg){
   const n=Object.keys(map).length;
   const fix=s=>{ if(!isLocal(s)) return false; const m=map[songKey(s)]; if(!m) return false;
-    const f={...s.file}; delete f.path; delete f.copy; s.file={...f,...m}; return true; };
+    const f={...s.file}; delete f.path; delete f.copy;
+    if(m.size!==undefined&&m.size!==f.size){ delete f.gainDb; if(!m.dur) delete f.dur; }  // another recording: measure again
+    s.file={...f,...m}; return true; };
+  Object.keys(map).forEach(k=>{ delete brokenSongs[k]; delete missingFiles[k]; });
   // stored setups first (their keys still match the old refs), then the active one
   forEachStoredSetup(snap=>{ let hit=false; (snap.songs||[]).forEach(s=>{ if(fix(s)) hit=true; }); return hit; });
   songs.forEach(fix);
-  save(); checkLocalFiles();
+  Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
+  save(); checkLocalFiles(); renderSongTable(); refreshAllPeeks();
+  if(msg!==undefined){ if(msg) showToast(msg,5000); return; }
   const left=Math.max(0,missingFileCount()-n);
-  showToast(n?`✓ Found ${n} file${n!==1?'s':''}`+(left?` · ${left} still missing`:''):'No matching files found (same file names are needed)',5000);
+  showToast(n?`✓ Found ${n} file${n!==1?'s':''}`+(left?` · ${left} still missing: press 📂 next to a song in Settings to pick a renamed file`:'')
+             :'No matching files found — press 📂 next to a missing song in Settings to pick its file',6000);
+}
+
+// ── Pick the file for one song by hand (renamed, moved, or a new version) ──
+function fileDuration(blob){
+  return new Promise(res=>{
+    let done=false; const a=document.createElement('audio'), u=URL.createObjectURL(blob);
+    const fin=v=>{ if(done) return; done=true; URL.revokeObjectURL(u); res(v); };
+    a.preload='metadata';
+    a.onloadedmetadata=()=>fin(isFinite(a.duration)?Math.round(a.duration*10)/10:null);
+    a.onerror=()=>fin(null); setTimeout(()=>fin(null),6000); a.src=u;
+  });
+}
+function pickOneFile(){
+  return new Promise(res=>{
+    const inp=document.createElement('input'); inp.type='file'; inp.accept=AUDIO_ACCEPT;
+    inp.onchange=()=>res(inp.files&&inp.files[0]?{file:inp.files[0],path:null}:null);
+    inp.addEventListener('cancel',()=>res(null));
+    inp.click();
+  });
+}
+async function locateSongFile(id){
+  const s=songs.find(x=>x.id===id); if(!isLocal(s)) return;
+  let item=null;
+  if(FOLDER_MODE){
+    if(musicFolder&&folderPerm!=='granted'){ showToast('Press “Allow” at the top of the page first, so Arena DJ may read your music folder',5000); return; }
+    let hs;
+    try{ hs=await window.showOpenFilePicker({multiple:false,startIn:musicFolder||'music',types:[{description:'Music files',accept:{'audio/*':AUDIO_EXTS}}]}); }
+    catch(e){ if(e&&e.name!=='AbortError') showToast('⚠ '+(e.message||e),5000); return; }
+    let path=null;
+    if(musicFolder){ try{ const r=await musicFolder.resolve(hs[0]); if(r&&r.length) path=r.join('/'); }catch(e){} }
+    try{ item={file:await hs[0].getFile(),path}; }catch(e){ showToast('⚠ Could not open that file',5000); return; }
+  }else{
+    item=await pickOneFile(); if(!item) return;
+  }
+  await useLocatedFile(s,item);
+}
+// Picking a file by hand always uses it (the user is in control). If the size differs from the original
+// (a rename keeps the size), a warning with both sizes/lengths and UNDO follows. Start/end times are kept.
+async function useLocatedFile(s,item){
+  const old={...s.file}, f=item.file;
+  const dur=await fileDuration(f);
+  const sameSize=old.size>0&&f.size===old.size;
+  let ref;
+  try{ ref=await storeFileItem(item); }catch(e){ showToast('⚠ Could not store the file: '+(e&&e.message||e),6000); return; }
+  if(dur) ref.dur=dur;
+  const oldKey=songKey(s), newKey=songKey({file:ref});
+  const n=songs.filter(x=>isLocal(x)&&songKey(x)===oldKey).length;
+  const where=n>1?` (all ${n} buttons it's on)`:'';
+  if(sameSize){ relinkSongs({[oldKey]:ref},`✓ “${s.title}” now uses ${f.name}${where}`); return; }
+  relinkSongs({[oldKey]:ref},'');
+  measureNewFiles([{file:f,key:newKey}]);
+  const len=(old.dur&&dur)?` · length ${fmt(old.dur)} → ${fmt(dur)}`:'';
+  offerUndo(`⚠ “${s.title}” now uses ${f.name}${where}, but its size differs from the original (${fmtSize(old.size||0)} → ${fmtSize(f.size)}${len}): it might not be the same song or file`,
+    ()=>relinkSongs({[newKey]:{...old,dur:old.dur,gainDb:old.gainDb}},`↺ “${s.title}” uses ${old.name} again`),15000);
 }
 
 // ── Adding files ──
@@ -2744,10 +2828,12 @@ async function storeFileItem(item){
 // Loudness: measured once in the background when a file is added; loud files are turned down to about
 // YouTube's level (≈ -14 LUFS; never turned up, so nothing clips). Approximate: gated RMS, no K-weighting.
 const LOUDNESS_TARGET=-14;
-async function measureGainDb(blob){
+async function measureGainDb(blob){ return (await measureFile(blob)).gainDb; }
+// {gainDb, dur}: loudness correction and length in seconds (dur null if it couldn't be decoded)
+async function measureFile(blob){
   try{
-    if(!blob||blob.size>80*1024*1024) return 0;
-    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return 0;
+    if(!blob||blob.size>80*1024*1024) return {gainDb:0,dur:null};
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return {gainDb:0,dur:null};
     const ctx=new AC(); let buf;
     try{ buf=await ctx.decodeAudioData(await blob.arrayBuffer()); } finally{ try{ ctx.close(); }catch(e){} }
     const block=Math.max(1,Math.round(buf.sampleRate*0.4)), chans=[]; for(let c=0;c<buf.numberOfChannels;c++) chans.push(buf.getChannelData(c));
@@ -2757,18 +2843,21 @@ async function measureGainDb(blob){
       powers.push(sum);
     }
     const db=p=>-0.691+10*Math.log10(p||1e-12);
-    let gated=powers.filter(p=>db(p)>-70); if(!gated.length) return 0;
+    const dur=Math.round(buf.duration*10)/10;
+    let gated=powers.filter(p=>db(p)>-70); if(!gated.length) return {gainDb:0,dur};
     const rel=db(gated.reduce((a,b)=>a+b,0)/gated.length)-10;
     gated=gated.filter(p=>db(p)>rel);
     const loud=db(gated.reduce((a,b)=>a+b,0)/gated.length);
-    return Math.round(Math.max(-15,Math.min(0,LOUDNESS_TARGET-loud))*10)/10;
-  }catch(e){ return 0; }
+    return {gainDb:Math.round(Math.max(-15,Math.min(0,LOUDNESS_TARGET-loud))*10)/10,dur};
+  }catch(e){ return {gainDb:0,dur:null}; }
 }
 async function measureNewFiles(items){
   for(const it of items){
-    const g=await measureGainDb(it.file);
+    const m=await measureFile(it.file);
     let hit=false;
-    songs.forEach(s=>{ if(isLocal(s)&&songKey(s)===it.key&&s.file.gainDb===undefined){ s.file.gainDb=g; hit=true; } });
+    songs.forEach(s=>{ if(!isLocal(s)||songKey(s)!==it.key) return;
+      if(s.file.gainDb===undefined){ s.file.gainDb=m.gainDb; hit=true; }
+      if(!s.file.dur&&m.dur){ s.file.dur=m.dur; hit=true; } });
     if(hit) save();
   }
 }
@@ -2848,6 +2937,8 @@ function onLocalPlaying(){
   if(!isLocal(currentSong)) return;
   markPlaybackOk();
   const d=localEngine.getDuration(); if(d>0&&d!==scrubVideoDuration){ scrubVideoDuration=d; updateScrubberMarkers(); }
+  // Remember the length (used to check that a re-located file is the same recording)
+  if(d>0&&!currentSong.file.dur){ const k=songKey(currentSong), v=Math.round(d*10)/10; songs.forEach(s=>{ if(isLocal(s)&&songKey(s)===k) s.file.dur=v; }); save(); }
 }
 function onLocalEnded(){ if(isLocal(currentSong)&&currentEventId) autoAdvanceToNext(currentEventId); }
 function onLocalError(msg,song){
@@ -4357,7 +4448,7 @@ function renderSongTable(){
           <td><select class="edit-input" id="e-event-${s.id}" onchange="toggleTeamTagEdit('${s.id}',this.value)">${EVENT_DEFS.map(e=>`<option value="${e.id}"${s.event===e.id?' selected':''}>${e.label}${e.sub?' — '+e.sub:''}</option>`).join('')}</select>${teams.length?`<div class="team-tag-edit" id="e-teams-wrap-${s.id}" style="${GOAL_SIDE[s.event]?'':'display:none'}"><span class="team-tag-edit-label">Team song for:</span>${teams.map(t=>`<label class="team-tag-check"><input type="checkbox" value="${t.id}"${(s.teams||[]).includes(t.id)?' checked':''}>${esc(t.name)}</label>`).join('')}</div>`:''}</td>
           <td>${isWarmup?'<span style="color:var(--text-muted);font-size:11px;font-family:var(--font-ui)">Full song</span>':'<input type="number" class="edit-input edit-num" id="e-start-'+s.id+'" value="'+(s.startAt||0)+'" min="0"> s'}</td>
           <td>${isWarmup?'<span style="color:var(--text-muted);font-size:11px;font-family:var(--font-ui)">Full song</span>':'<input type="number" class="edit-input edit-num" id="e-dur-'+s.id+'" value="'+(s.duration||0)+'" min="0"> s'}</td>
-          <td>${isLocal(s)?`<span class="lib-file" title="${esc(fileWhere(s))}">📁 ${esc(s.file.name)}</span>`:`<input class="edit-input" id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" style="font-family:monospace;font-size:11px">`}</td>
+          <td>${isLocal(s)?`<span class="lib-file" title="${esc(fileWhere(s))}">📁 ${esc(s.file.name)}</span> <a class="lib-file-change" onclick="locateSongFile('${s.id}')">Change file…</a>`:`<input class="edit-input" id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" style="font-family:monospace;font-size:11px">`}</td>
           <td><div class="row-actions">
             <button class="btn btn-primary btn-sm" onclick="saveEdit('${s.id}')">✓</button>
             <button class="btn btn-secondary btn-sm" onclick="cancelEdit()">✕</button>
@@ -4372,6 +4463,7 @@ function renderSongTable(){
         <td style="color:var(--text-muted)">${isWarmup?'<em>full song</em>':(s.duration>0?s.duration+'s':'default')}</td>
         <td style="color:var(--text-muted);font-family:monospace;font-size:11px">${isLocal(s)?`<span class="lib-file" title="${esc(fileWhere(s))}">📁 ${esc(s.file.name)}</span>`:esc(s.videoId)}</td>
         <td><div class="row-actions">
+          ${isLocal(s)&&missingFiles[songKey(s)]?`<button class="btn btn-secondary btn-sm btn-locate" onclick="locateSongFile('${s.id}')" title="Pick this song's music file (for example if it was renamed or moved)">📂</button>`:''}
           <button class="btn btn-secondary btn-sm" onclick="startEdit('${s.id}')">✎</button>
           <button class="btn btn-danger btn-sm" onclick="deleteSong('${s.id}')">✕</button>
         </div></td>
@@ -4404,7 +4496,7 @@ function renderSongTable(){
             <div class="song-card-edit-row"><label>Start (sec)</label><input type="number" id="e-start-${s.id}" value="${s.startAt||0}" min="0"></div>
             <div class="song-card-edit-row"><label>Duration (sec)</label><input type="number" id="e-dur-${s.id}" value="${s.duration||0}" min="0"></div>
           </div>`}
-          ${isLocal(s)?`<div class="song-card-edit-row"><label>Music file</label><span class="lib-file">📁 ${esc(s.file.name)}</span></div>`:`<div class="song-card-edit-row"><label>YouTube ID or URL</label><input id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" autocomplete="off" style="font-family:monospace"></div>`}
+          ${isLocal(s)?`<div class="song-card-edit-row"><label>Music file</label><span class="lib-file">📁 ${esc(s.file.name)}</span> <a class="lib-file-change" onclick="locateSongFile('${s.id}')">Change file…</a></div>`:`<div class="song-card-edit-row"><label>YouTube ID or URL</label><input id="e-url-${s.id}" value="${esc(s.videoId)}" placeholder="ID or URL" autocomplete="off" style="font-family:monospace"></div>`}
           <div class="song-card-edit-actions">
             <button class="btn btn-primary" onclick="saveEdit('${s.id}')">✓ SAVE</button>
             <button class="btn btn-secondary" onclick="cancelEdit()">✕ CANCEL</button>
@@ -4422,6 +4514,7 @@ function renderSongTable(){
           </div>
         </div>
         <div class="song-card-actions">
+          ${isLocal(s)&&missingFiles[songKey(s)]?`<button class="btn btn-secondary btn-locate" onclick="locateSongFile('${s.id}')" title="Pick this song's music file">📂</button>`:''}
           <button class="btn btn-secondary" onclick="startEdit('${s.id}')">✎</button>
           <button class="btn btn-danger" onclick="deleteSong('${s.id}')">✕</button>
         </div>
@@ -5018,7 +5111,7 @@ function renderSysNotices(){
     const miss=missingFileCount();
     if(miss) items.push({cls:'warn',
       html:`<strong>${miss} music file${miss!==1?'s':''} can't be found on this device</strong> and ${miss!==1?'are':'is'} skipped (⚠ in the library). `+
-        (FOLDER_MODE?'Choose the folder where your music files are, and Arena DJ finds them by name.':'Pick the same files again, and Arena DJ matches them by name.'),
+        (FOLDER_MODE?'Choose the folder where your music files are, and Arena DJ finds them (also renamed ones of the same size). Or press 📂 next to the song in Settings to pick its file.':'Pick the same files again, and Arena DJ matches them by name or size. Or press 📂 next to the song in Settings.'),
       actions:[['Find files','findMissingFiles()']]});
   }
   if(IS_IOS&&!isInstalledApp()&&LS.available&&LS.getItem(IOS_NOTICE_KEY)!=='1') items.push({cls:'warn',
