@@ -80,6 +80,16 @@ nav{display:flex;align-items:center;background:var(--team-primary);border-bottom
 /* ADS NOTICE BANNER */
 #ads-notice{background:#0d1a2a;border-bottom:2px solid #3a7bd5;padding:8px 16px;display:flex;align-items:flex-start;gap:12px;font-family:var(--font-ui);font-size:12px;flex-shrink:0}
 #ads-notice.hidden{display:none}
+/* System notices reuse the ads-notice look, in amber (warn) or red (error) */
+#sys-notices{flex-shrink:0}
+.sys-notice{display:flex;align-items:flex-start;gap:12px;padding:8px 16px;font-family:var(--font-ui);font-size:12px;line-height:1.5}
+.sys-notice .ads-notice-body{flex:1;min-width:0}
+.sys-notice.warn{background:#2a2108;border-bottom:2px solid #d4a017}
+.sys-notice.warn .ads-notice-body{color:#f0d68a}.sys-notice.warn .ads-notice-body strong{color:#ffe7a3}
+.sys-notice.warn .ads-notice-btn{border-color:#d4a017;color:#f0d68a}
+.sys-notice.error{background:#3a1010;border-bottom:2px solid #e04848}
+.sys-notice.error .ads-notice-body{color:#ffb4b4}.sys-notice.error .ads-notice-body strong{color:#ffd6d6}
+.sys-notice.error .ads-notice-btn{border-color:#e04848;color:#ffb4b4}
 .ads-notice-icon{font-size:18px;flex-shrink:0;margin-top:1px}
 .ads-notice-body{flex:1;color:#8ab4f8;line-height:1.5}
 .ads-notice-body strong{color:#aecbfa}
@@ -511,6 +521,11 @@ input[type=number]{width:84px}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-ui);font-size:13px;font-weight:600;letter-spacing:1px;padding:9px 20px;border-radius:6px;opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;z-index:9999;white-space:nowrap;max-width:calc(100 * var(--vw) - 24px);box-sizing:border-box}
 @media(max-width:640px){#toast{white-space:normal;text-align:center;width:max-content;line-height:1.35}}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.has-action.show{pointer-events:auto}
+#toast .toast-action{margin-left:14px;background:none;border:1px solid var(--team-accent);color:var(--team-accent);border-radius:4px;padding:3px 12px;font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
+#toast .toast-action:hover{background:rgba(255,255,255,.08)}
+.io-backup-age{font-family:var(--font-ui);font-size:11px;color:var(--text-muted);letter-spacing:.5px}
+.io-backup-age .stale{color:#e8b64a}
 ::-webkit-scrollbar{width:5px}
 ::-webkit-scrollbar-track{background:var(--bg)}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
@@ -1019,6 +1034,8 @@ input[type=number]{width:84px}
   .mobile-nav-tab.active{color:var(--team-nav-text);border-top-color:var(--team-secondary)}
 
   #ads-notice{flex-direction:column;gap:8px;padding:10px 14px}
+  .sys-notice{flex-direction:column;gap:8px;padding:10px 14px}
+  .sys-notice .ads-notice-icon{display:none}
   .ads-notice-actions{flex-direction:row;width:100%}
   .ads-notice-btn{flex:1;text-align:center;padding:8px 6px}
 
@@ -1417,13 +1434,16 @@ input[type=number]{width:84px}
   <div class="ads-notice-body" id="ads-notice-body">
     <strong>YouTube ads may interrupt playback.</strong>
     Arena DJ uses the YouTube player, which may play ads before songs if you are not signed in or do not have YouTube Premium.
-    For uninterrupted arena use: <strong>sign in to YouTube</strong> in this browser and get <strong>YouTube Premium</strong>, or use a browser with an ad blocker installed.
+    For uninterrupted arena use: <strong>sign in to YouTube</strong> in this browser with a <strong>YouTube Premium</strong> account.
   </div>
   <div class="ads-notice-actions">
     <button class="ads-notice-btn ads-notice-btn-primary" onclick="openYouTubeSignIn()">Sign in to YouTube ↗</button>
     <button class="ads-notice-btn" onclick="dismissAdsNotice()">Got it ✕</button>
   </div>
 </div>
+
+<!-- SYSTEM NOTICES (offline, storage problems, iOS Safari tab) — filled by renderSysNotices() -->
+<div id="sys-notices"></div>
 
 <!-- server warning removed — obsolete for GitHub Pages deployment -->
 
@@ -1558,6 +1578,7 @@ input[type=number]{width:84px}
     <!-- Import / Export / Reset — directly below the table -->
     <div class="io-bar">
       <span class="io-bar-label">Backup &amp; Restore</span>
+      <span class="io-backup-age" id="io-backup-age"></span>
       <button class="btn btn-secondary" onclick="exportSettings()">↓ Export</button>
       <label class="btn btn-secondary" style="cursor:pointer">↑ Import<input type="file" accept=".json" onchange="importSettings(event)" style="display:none"></label>
       <button class="btn btn-danger" onclick="clearSongLibrary()" title="Remove all songs and start an empty library. Other settings are kept.">✕ Clear Library</button>
@@ -1621,8 +1642,7 @@ input[type=number]{width:84px}
         <strong style="color:#aecbfa">Ads cannot be skipped or suppressed programmatically.</strong>
         For uninterrupted arena use:
         <ul style="margin-top:8px;margin-bottom:0;padding-left:18px">
-          <li><strong style="color:#aecbfa">Best:</strong> Sign in to YouTube in this browser with an active <strong style="color:#aecbfa">YouTube Premium</strong> subscription.</li>
-          <li><strong style="color:#aecbfa">Good:</strong> Use a browser with an ad blocker (uBlock Origin, AdGuard, etc.).</li>
+          <li><strong style="color:#aecbfa">Recommended:</strong> Sign in to YouTube in this browser with an active <strong style="color:#aecbfa">YouTube Premium</strong> subscription.</li>
           <li><strong style="color:#aecbfa">Note:</strong> The YouTube player is hidden (audio only) — visual ads won't show, but audio ads will play over the PA if they occur.</li>
         </ul>
       </div>
@@ -1640,7 +1660,7 @@ input[type=number]{width:84px}
       <p>Hide the buttons you don't need with <strong>⊞ Arrange Buttons</strong>, add team names and their goal songs in <strong>⚑ Teams</strong>, and keep separate playlists for different series in <strong>☰ Setups</strong>. Each is explained below.</p>
       <div class="help-h3">4 — Go Live</div>
       <p>Switch to the <strong>Live</strong> tab. Press any event button to start playing. The <strong>Now Playing</strong> bar at the top is always visible across all pages.</p>
-      <div class="help-tip"><strong>Game-day checklist:</strong> sign in to YouTube (Premium avoids ads) · plug in the charger and turn off screen sleep · pick tonight's <strong>Home</strong> and <strong>Away</strong> teams · press one button to test the sound before the warm-up · have an exported backup file on the device.</div>
+      <div class="help-tip"><strong>Game-day checklist:</strong> sign in to YouTube (Premium avoids ads) · plug in the charger (the screen stays on by itself while music plays) · pick tonight's <strong>Home</strong> and <strong>Away</strong> teams · press one button to test the sound before the warm-up · have an exported backup file on the device.</div>
     </div>
 
     <div class="help-section">
@@ -1733,7 +1753,8 @@ input[type=number]{width:84px}
       <p><strong>↓ Export</strong> saves the setup in use as one file: its songs, buttons and settings, plus your shortcuts and teams. <strong>↑ Import</strong> loads such a file into the setup in use, replacing its songs. Files from older versions are migrated automatically.</p>
       <p>In <strong>☰ Setups</strong> you can also export any single setup (↓ on its row), <strong>import a file as a new setup</strong> (nothing else changes), or <strong>export all setups in one file</strong>, a full backup for moving to a new computer. Importing that file adds all its setups.</p>
       <p>To build your own playlist from zero, use <strong>✕ Clear Library</strong>. It removes every song but keeps your playback settings, shortcuts, button layout and names, and teams. The library then stays empty until you add songs. <strong>↺ Reset to Default</strong> brings back the built-in library at any time.</p>
-      <div class="help-tip"><strong>Tip:</strong> Export a backup before making large changes to your library.</div>
+      <p><strong>Deleted something by mistake?</strong> Deleting a song, team or setup, Clear Library and Reset to Default all show an <strong>UNDO</strong> button at the bottom of the screen for a few seconds.</p>
+      <div class="help-tip"><strong>Tip:</strong> Export a backup before making large changes to your library. Next to ↓ Export you can see when you last made a backup, and whether anything changed since.</div>
     </div>
 
     <div class="help-section">
@@ -1762,7 +1783,7 @@ input[type=number]{width:84px}
     <div class="help-section">
       <div class="help-h2">Get Your Own Branded Version</div>
       <p>Arena DJ is <strong>free to try</strong> — use it as-is for your own talkoot sessions and personal use. If your club or organisation wants to use it officially, with your own team logo, team colors, and a customised song library set up for you, that's available as a paid service.</p>
-      <p>Pricing is agreed case by case depending on the size of your organisation and how many teams you run. There's no subscription — it's a one-time setup fee.</p>
+      <p>Pricing is agreed case by case depending on the size of your organisation and how many teams you run.</p>
       <div style="margin:16px 0 8px">
         <button class="btn btn-primary" onclick="openContactModal()" style="font-size:14px;padding:10px 24px">📬 Get in touch</button>
       </div>
@@ -2175,7 +2196,7 @@ const LS=(()=>{
   return {
     available:ok,
     getItem:k=>{try{return ok?localStorage.getItem(k):(k in mem?mem[k]:null);}catch(e){return k in mem?mem[k]:null;}},
-    setItem:(k,v)=>{mem[k]=String(v);try{if(ok)localStorage.setItem(k,v);}catch(e){}},
+    setItem:(k,v)=>{mem[k]=String(v);try{if(ok)localStorage.setItem(k,v);}catch(e){console.warn('[Arena DJ] could not save',k,e&&e.name);if(typeof window.__onStorageFail==='function')window.__onStorageFail(e);}},
     removeItem:k=>{delete mem[k];try{if(ok)localStorage.removeItem(k);}catch(e){}},
     keys:()=>{try{return ok?Object.keys(localStorage):Object.keys(mem);}catch(e){return Object.keys(mem);}}
   };
@@ -2279,6 +2300,7 @@ function save(){
   LS.setItem('arenaDJ_kbd',    JSON.stringify(kbdConfig));
   LS.setItem('arenaDJ_teams',  JSON.stringify(teams));
   if(songs.length) LS.removeItem('arenaDJ_libraryEmptied'); // see markLibraryEmptied
+  noteEdited();
 }
 function saveMatchup(){ LS.setItem('arenaDJ_matchup', JSON.stringify(matchup)); }
 // Read one localStorage key safely: a corrupted value falls back to its default
@@ -2490,6 +2512,7 @@ function isFullPlayEvent(eid){
 }
 
 function playSong(song,eid){
+  noteMusicActivity();
   if(GOAL_SIDE[eid]&&matchup[GOAL_SIDE[eid]]){matchup.ts=Date.now();saveMatchup();}
   if(!ytReady){showToast('Player loading — wait a moment');return;}
   clearTimers();
@@ -3770,12 +3793,19 @@ function getCheckedEvents(containerId){
 
 
 function deleteSong(id){
-  const s=songs.find(x=>x.id===id);
-  if(s&&!window.confirm(`Delete "${s.title}" from the library?`))return;
-  if(s){delete eventQueues[s.event];delete eventQueuePos[s.event];}
-  songs=songs.filter(x=>x.id!==id);
+  const i=songs.findIndex(x=>x.id===id); if(i<0) return;
+  const s=songs[i];
+  delete eventQueues[s.event];delete eventQueuePos[s.event];
+  songs.splice(i,1);
   if(editingId===id)editingId=null;
   save();markLibraryEmptied();renderSongTable();buildEventButtons();refreshAllPeeks();
+  offerUndo(`Deleted "${s.title}"`,()=>{
+    if(songs.some(x=>x.id===s.id)) return;
+    songs.splice(Math.min(i,songs.length),0,s);
+    delete eventQueues[s.event];delete eventQueuePos[s.event];
+    save();renderSongTable();buildEventButtons();refreshAllPeeks();
+    showToast(`↺ "${s.title}" is back`);
+  });
 }
 function startEdit(id){
   editingId=id;renderSongTable();
@@ -3993,15 +4023,8 @@ const LIBRARY_EMPTIED_KEY='arenaDJ_libraryEmptied';
 function markLibraryEmptied(){ if(songs.length===0) LS.setItem(LIBRARY_EMPTIED_KEY,'1'); }
 function clearSongLibrary(){
   if(!songs.length){showToast('The library is already empty');return;}
-  const confirmed = window.confirm(
-    'Clear the song library' + (multiSetups()?' of setup "'+setupName(setups.active)+'"':'') + ' and start from zero?\n\n' +
-    'This will DELETE all ' + songs.length + ' song(s).\n\n' +
-    'Kept: playback settings, keyboard shortcuts, button layout and names, teams, API key.\n\n' +
-    'Tip: Export a backup first if you might want these songs back. ' +
-    '"Reset to Default" restores the built-in library at any time.'
-  );
-  if(!confirmed) return;
   if(currentEventId||isPaused) masterStop();
+  const old=songs;
   songs = [];
   editingId = null;
   Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
@@ -4009,16 +4032,21 @@ function clearSongLibrary(){
   Object.keys(nextSong).forEach(k=>delete nextSong[k]);
   save(); markLibraryEmptied();
   renderSongTable();buildEventButtons();refreshAllPeeks();
-  showToast('✓ Library cleared. Add songs with + Add Song');
+  offerUndo(`✓ Library cleared (${old.length} song${old.length!==1?'s':''} removed)`,()=>restoreSongs(old,'↺ Library restored'),12000);
+}
+// Put a whole earlier library back (Undo after Clear Library / Reset to Default)
+function restoreSongs(list,msg){
+  if(currentEventId||isPaused) masterStop();
+  songs=list; editingId=null;
+  Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
+  Object.keys(eventQueuePos).forEach(k=>delete eventQueuePos[k]);
+  Object.keys(nextSong).forEach(k=>delete nextSong[k]);
+  save(); markLibraryEmptied();
+  renderSongTable();buildEventButtons();refreshAllPeeks();
+  showToast(msg);
 }
 async function resetToDefaultSongs(){
-  const confirmed = window.confirm(
-    'Reset song library' + (multiSetups()?' of setup "'+setupName(setups.active)+'"':'') + ' to defaults?\n\n' +
-    'This will DELETE all ' + songs.length + ' current song(s) and reload the default library from the repo.\n\n' +
-    'Your keyboard shortcuts and global settings will be kept.\n\n' +
-    'Export a backup first if you want to keep your current library.'
-  );
-  if(!confirmed) return;
+  const old=songs, wasEmptied=LS.getItem(LIBRARY_EMPTIED_KEY)==='1';
   // Clear songs and queue state
   songs = [];
   Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
@@ -4026,11 +4054,11 @@ async function resetToDefaultSongs(){
   Object.keys(nextSong).forEach(k=>delete nextSong[k]);
   showToast('Fetching default songs…');
   const ok = await loadDefaultSongs(true);
-  if(!ok) return; // fetch failed — toast already shown
+  if(!ok){ songs=old; if(wasEmptied) markLibraryEmptied(); return; } // fetch failed — toast already shown, keep the old library
   LS.removeItem(LIBRARY_EMPTIED_KEY);
   EVENT_DEFS.forEach(def=>{delete eventQueues[def.id];delete eventQueuePos[def.id];});
   renderSongTable();buildEventButtons();refreshAllPeeks();
-  showToast('✓ Song library reset to defaults (' + songs.length + ' songs)');
+  offerUndo('✓ Song library reset to defaults (' + songs.length + ' songs)',()=>restoreSongs(old,'↺ Your previous library is back'),12000);
 }
 
 // ── Export ────────────────────────────────────────────────────────────
@@ -4076,7 +4104,7 @@ async function saveJsonFile(json,suggested){
         types:[{description:'Arena DJ settings',accept:{'application/json':['.json']}}]
       });
       const w=await handle.createWritable();await w.write(json);await w.close();
-      showToast('✓ Saved '+handle.name);
+      showToast('✓ Saved '+handle.name); noteExported();
       return;
     }catch(err){
       if(err&&err.name==='AbortError') return;            // user cancelled the Save window
@@ -4097,7 +4125,7 @@ function confirmExportDownload(){
   const blob=new Blob([pendingExport?pendingExport.json:exportPayload()],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  closeExportNameModal();
+  closeExportNameModal(); noteExported();
   showToast('✓ Exported '+name);
 }
 function importSettings(e){
@@ -4172,7 +4200,9 @@ function ensureSetups(){
   if(!setups){ setups={active:'s_'+uid(),list:[{id:'',name:'Main'}]}; setups.list[0].id=setups.active; saveSetups(); }
 }
 // Load a snapshot into the live app (validated like an imported file, so a bad snapshot can't break it)
-function applySnapshot(snap){
+// Switching setups re-saves the incoming setup; that isn't an edit for the backup reminder
+function applySnapshot(snap){ window.__noEditNote=true; try{ return applySnapshotInner(snap); } finally{ window.__noEditNote=false; } }
+function applySnapshotInner(snap){
   const d=migrateImport({version:CURRENT_VERSION,songs:Array.isArray(snap.songs)?snap.songs:[],
     layoutConfig:snap.layoutConfig||undefined,eventNames:isObj(snap.eventNames)?snap.eventNames:{},teams});
   songs=d.songs; layoutConfig=d.layoutConfig||null; eventNames=d.eventNames||{};
@@ -4198,6 +4228,7 @@ function switchSetup(id){
   if(!snap){showToast('⚠ That setup could not be read',5000);renderSetupsUI();return;}
   if(!readyToChangeSetup()){renderSetupsUI();return;}
   try{ writeSnapshot(setups.active,snapshotCurrent()); }catch(e){ showToast('⚠ '+e.message,6000); renderSetupsUI(); return; }
+  dropUndo();
   setups.active=id; saveSetups();
   applySnapshot(snap);
   LS.removeItem(snapKey(id));
@@ -4263,11 +4294,17 @@ function renameSetup(id,name){
 }
 function deleteSetup(id){
   if(!setups||id===setups.active) return;
-  const snap=readSnapshot(id); const n=snap&&Array.isArray(snap.songs)?snap.songs.length:0;
-  if(!window.confirm(`Delete setup "${setupName(id)}" and its ${n} song${n!==1?'s':''}?\n\nOther setups are not affected. Export it first if you might want it back.`)) return;
+  const idx=setups.list.findIndex(x=>x.id===id); if(idx<0) return;
+  const entry=setups.list[idx], raw=LS.getItem(snapKey(id));
   setups.list=setups.list.filter(x=>x.id!==id); saveSetups();
   LS.removeItem(snapKey(id));
-  renderSetupsUI(); showToast('Setup deleted');
+  renderSetupsUI();
+  offerUndo(`Deleted setup "${entry.name}"`,()=>{
+    if(!setups||setups.list.some(x=>x.id===id)) return;
+    if(raw!=null) LS.setItem(snapKey(id),raw);
+    setups.list.splice(Math.min(idx,setups.list.length),0,entry); saveSetups();
+    renderSetupsUI(); showToast(`↺ Setup "${entry.name}" is back`);
+  });
 }
 // Shared teams: add the file's teams; a file team with the same NAME as one here becomes that team.
 // Returns {fileTeamId: localTeamId} for re-tagging the file's songs.
@@ -4291,7 +4328,7 @@ function forEachStoredSetup(fn){
   setups.list.forEach(x=>{
     if(x.id===setups.active) return;
     const snap=readSnapshot(x.id); if(!snap) return;
-    if(fn(snap)!==false){ try{ writeSnapshot(x.id,snap); }catch(e){ console.warn('[Arena DJ]',e); } }
+    if(fn(snap,x.id)!==false){ try{ writeSnapshot(x.id,snap); }catch(e){ console.warn('[Arena DJ]',e); } }
   });
 }
 // ── Bundle file: every setup in one file ──
@@ -4440,6 +4477,7 @@ function switchPage(pageId){
   if(page)page.classList.add('active');
   if(pageId==='help')buildHelpKbdGrid();
   if(arrangeMode&&pageId!=='live') saveLayout(); // never leave Arrange half-open behind another page
+  if(pageId==='settings') renderBackupAge();
   closeAllDropdowns();
 }
 
@@ -4461,7 +4499,30 @@ function toggleMobileScrubber(){
 }
 
 let toastT;
-function showToast(msg,ms=3200){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms);}
+function showToast(msg,ms=3200,action){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.toggle('has-action',!!action);
+  if(action){
+    const b=document.createElement('button');b.className='toast-action';b.textContent=action.label;
+    b.onclick=()=>{clearTimeout(toastT);t.classList.remove('show','has-action');action.fn();};
+    t.appendChild(b);
+  }
+  t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show','has-action'),ms);
+}
+// Undo instead of "Are you sure?": the change happens at once and the toast offers Undo for a
+// few seconds. Only the latest action can be undone; switching setups drops it (dropUndo),
+// because the saved state it would restore belongs to the setup that was active.
+const UNDO_MS=8000;
+let undoFn=null;
+function offerUndo(msg,fn,ms=UNDO_MS){
+  undoFn=fn;
+  showToast(msg,ms,{label:'UNDO',fn:()=>{const f=undoFn;undoFn=null;if(f){f();}}});
+}
+function dropUndo(){
+  undoFn=null;
+  const t=document.getElementById('toast');
+  if(t&&t.classList.contains('has-action'))t.classList.remove('show','has-action');
+}
 
 // ══════════════════════════════════════════════════
 //  DEFAULT SONG LIBRARY
@@ -4508,17 +4569,116 @@ function showFatalError(where,err){
     <span style="opacity:.85">Try a hard refresh (Ctrl+Shift+R). If it persists, open the browser console (F12) and send the red error to matti.rantakangas+arenadj@gmail.com.</span>
     <button onclick="if(confirm('Clear all locally saved Arena DJ data and reload? Export your settings first if you can.')){LS.keys().filter(k=>k.startsWith('arenaDJ_')).forEach(k=>LS.removeItem(k));location.reload();}" style="margin-left:12px;background:#fff;color:#7a1b1b;border:none;border-radius:4px;padding:3px 10px;font-weight:700;cursor:pointer">Reset local data</button>`;
 }
+// ══════════════════════════════════════════════════
+//  GAME-DAY SAFETY — automatic, no extra buttons:
+//  offline / storage / iOS-Safari notices, screen wake lock, leave warning, backup age
+// ══════════════════════════════════════════════════
+// `var` (not let) on purpose: LS.setItem can report a failure before this point of the script runs.
+var storageFailed=false, storageNoticeClosed=false;
+const IOS_NOTICE_KEY='arenaDJ_iosNoticeDismissed';
+const LAST_EXPORT_KEY='arenaDJ_lastExport', LAST_EDIT_KEY='arenaDJ_lastEdit';
+function isInstalledApp(){
+  return window.navigator.standalone===true || !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+}
+function renderSysNotices(){
+  const box=document.getElementById('sys-notices'); if(!box) return;
+  const items=[];
+  if(navigator.onLine===false) items.push({cls:'error',html:'<strong>No internet connection.</strong> Songs stream from YouTube, so new songs can\'t start until the connection is back. A phone hotspot works as a backup.'});
+  if((!LS.available||storageFailed)&&!storageNoticeClosed) items.push({cls:'error',
+    html:LS.available
+      ?'<strong>Changes could not be saved</strong> — this browser\'s storage is full or blocked. Export a backup now so nothing is lost.'
+      :'<strong>This browser doesn\'t let Arena DJ save anything</strong> (private browsing?). Your changes disappear when you close the page.',
+    actions:[['↓ Export all','exportAllSetups()'],['✕','closeStorageNotice()']]});
+  if(IS_IOS&&!isInstalledApp()&&LS.available&&LS.getItem(IOS_NOTICE_KEY)!=='1') items.push({cls:'warn',
+    html:'<strong>On iPhone or iPad, add Arena DJ to your Home Screen</strong> (Share → Add to Home Screen) and open it from there. In a normal Safari tab, Safari may erase your songs and settings if you don\'t open Arena DJ for a week.',
+    actions:[['Got it ✕','dismissIosNotice()']]});
+  box.innerHTML=items.map(it=>`<div class="sys-notice ${it.cls}" role="${it.cls==='error'?'alert':'status'}">
+    <div class="ads-notice-icon">${it.cls==='error'?'⚠':'ℹ'}</div><div class="ads-notice-body">${it.html}</div>
+    ${it.actions?`<div class="ads-notice-actions">${it.actions.map(([l,f])=>`<button class="ads-notice-btn" onclick="${f}">${l}</button>`).join('')}</div>`:''}</div>`).join('');
+}
+function closeStorageNotice(){ storageNoticeClosed=true; renderSysNotices(); }
+function dismissIosNotice(){ LS.setItem(IOS_NOTICE_KEY,'1'); renderSysNotices(); }
+window.__onStorageFail=function(){
+  if(storageFailed) return;            // one notice per session; ✕ hides it
+  storageFailed=true;
+  try{ renderSysNotices(); }catch(e){}
+};
+window.addEventListener('online',renderSysNotices);
+window.addEventListener('offline',renderSysNotices);
+// Ask the browser not to clear our data under storage pressure. Chrome/Edge/Safari decide silently;
+// Firefox would show a permission prompt at startup, so it is skipped there.
+function requestPersistentStorage(){
+  try{
+    if(/Firefox\//.test(navigator.userAgent)||!navigator.storage||!navigator.storage.persist) return;
+    navigator.storage.persisted().then(p=>{ if(!p) return navigator.storage.persist(); }).catch(()=>{});
+  }catch(e){}
+}
+
+// Screen wake lock: keep the screen on while music plays and for 40 min after the last song
+// (a 20-min period of play has no music), so the DJ device doesn't lock mid-game.
+// The browser drops the lock when the tab is hidden; it is taken again when it comes back.
+const WAKE_HOLD_MS=40*60*1000;
+var wakeLock=null, wakeBusy=false, lastMusicAt=0;
+function musicPlaying(){ return !!(currentEventId&&!isPaused); }
+function noteMusicActivity(){ lastMusicAt=Date.now(); updateWakeLock(); }
+async function updateWakeLock(){
+  if(!('wakeLock' in navigator)||wakeBusy) return;
+  if(musicPlaying()) lastMusicAt=Date.now();
+  const want=document.visibilityState==='visible'&&lastMusicAt>0&&Date.now()-lastMusicAt<WAKE_HOLD_MS;
+  wakeBusy=true;
+  try{
+    if(want&&!wakeLock){
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{ wakeLock=null; });
+    }else if(!want&&wakeLock){
+      const l=wakeLock; wakeLock=null; await l.release();
+    }
+  }catch(e){ wakeLock=null; }
+  finally{ wakeBusy=false; }
+}
+document.addEventListener('visibilitychange',updateWakeLock);
+setInterval(updateWakeLock,60*1000);
+
+// Closing or reloading the tab while a song plays asks first (one stray click would end the music)
+window.addEventListener('beforeunload',e=>{
+  if(musicPlaying()){ e.preventDefault(); e.returnValue=''; return ''; }
+});
+
+// Backup age next to Export / Import
+function noteEdited(){
+  if(!window._arenaInitDone||window.__noEditNote) return;
+  LS.setItem(LAST_EDIT_KEY,String(Date.now()));
+  renderBackupAge();
+}
+function noteExported(){ LS.setItem(LAST_EXPORT_KEY,String(Date.now())); renderBackupAge(); }
+function agoText(ms){
+  const d=Math.floor(ms/86400000);
+  if(d<1) return 'today';
+  if(d===1) return 'yesterday';
+  if(d<30) return d+' days ago';
+  const m=Math.floor(d/30);
+  return m<12?(m+' month'+(m!==1?'s':'')+' ago'):'over a year ago';
+}
+function renderBackupAge(){
+  const el=document.getElementById('io-backup-age'); if(!el) return;
+  const ex=parseInt(LS.getItem(LAST_EXPORT_KEY))||0, ed=parseInt(LS.getItem(LAST_EDIT_KEY))||0;
+  const changed=ed>ex;
+  el.innerHTML=ex
+    ?`Last backup: ${agoText(Date.now()-ex)}${changed?' · <span class="stale">changed since</span>':''}`
+    :(changed?'<span class="stale">No backup yet</span>':'No backup yet');
+}
+
 window.addEventListener('error',e=>{ if(!window._arenaInitDone) showFatalError('startup',e.error||e.message); });
 
 (async function init(){
   try{
-    load();applyUiScale();checkWarning();checkAdsNotice();loadConfigUI();updateApiKeyHint();
+    load();applyUiScale();checkWarning();checkAdsNotice();renderSysNotices();requestPersistentStorage();loadConfigUI();updateApiKeyHint();
     if(songs.length === 0 && LS.getItem(LIBRARY_EMPTIED_KEY)!=='1'){
       document.getElementById('events-layout').innerHTML =
         '<div style="color:var(--text-muted);font-family:var(--font-ui);font-size:13px;padding:32px;text-align:center">Loading default songs…</div>';
       await loadDefaultSongs();
     }
-    renderSetupsUI();buildKbdSettingsGrid();buildKbdHintStrip();renderSongTable();buildEventButtons();refreshAllPeeks();
+    renderSetupsUI();buildKbdSettingsGrid();buildKbdHintStrip();renderSongTable();buildEventButtons();refreshAllPeeks();renderBackupAge();
     window._arenaInitDone=true;
   }catch(err){
     showFatalError('init',err);
@@ -5432,16 +5592,28 @@ function renameTeam(id,name){
   t.name=name;save();renderTeamsList();renderMatchupBar();renderSongTable();buildEventButtons();refreshAllPeeks();
 }
 function deleteTeam(id){
-  const t=teamById(id);if(!t)return;
-  let n=songs.filter(s=>isTeamTagged(s)&&s.teams.includes(id)).length;
-  forEachStoredSetup(snap=>{ n+=(snap.songs||[]).filter(s=>Array.isArray(s.teams)&&s.teams.includes(id)).length; return false; });
-  if(!window.confirm(`Delete team "${t.name}"?`+(n?`\n\n${n} song${n!==1?'s are':' is'} tagged with this team. The songs stay in your library, just without this tag.`:'')))return;
+  const idx=teams.findIndex(x=>x.id===id); if(idx<0) return;
+  const t=teams[idx];
+  const prevMatchup={...matchup};
+  const activeIds=songs.filter(s=>isTeamTagged(s)&&s.teams.includes(id)).map(s=>s.id);
+  const storedIds={}; // setup id -> song ids that had this tag
   teams=teams.filter(x=>x.id!==id);
   songs.forEach(s=>{ if(isTeamTagged(s)){ s.teams=s.teams.filter(x=>x!==id); if(!s.teams.length) delete s.teams; } });
-  forEachStoredSetup(snap=>{ let hit=false; (snap.songs||[]).forEach(s=>{ if(Array.isArray(s.teams)&&s.teams.includes(id)){ hit=true; s.teams=s.teams.filter(x=>x!==id); if(!s.teams.length) delete s.teams; } }); return hit; });
+  forEachStoredSetup((snap,sid)=>{ let hit=false; (snap.songs||[]).forEach(s=>{ if(Array.isArray(s.teams)&&s.teams.includes(id)){ hit=true; (storedIds[sid]=storedIds[sid]||[]).push(s.id); s.teams=s.teams.filter(x=>x!==id); if(!s.teams.length) delete s.teams; } }); return hit; });
   if(matchup.home===id)matchup.home=null; if(matchup.away===id)matchup.away=null;
   if(!matchup.home&&!matchup.away)matchup.ts=0;
   save();saveMatchup();renderTeamsList();onMatchupChanged();renderSongTable();
+  const n=activeIds.length+Object.values(storedIds).reduce((a,l)=>a+l.length,0);
+  offerUndo(`Deleted team "${t.name}"`+(n?` (${n} song tag${n!==1?'s':''} removed)`:''),()=>{
+    if(teams.some(x=>x.id===id)) return;
+    teams.splice(Math.min(idx,teams.length),0,t);
+    const tag=s=>{ s.teams=[...new Set([...(Array.isArray(s.teams)?s.teams:[]),id])]; };
+    songs.forEach(s=>{ if(activeIds.includes(s.id)) tag(s); });
+    forEachStoredSetup((snap,sid)=>{ const ids=storedIds[sid]; if(!ids) return false; (snap.songs||[]).forEach(s=>{ if(ids.includes(s.id)) tag(s); }); return true; });
+    if(!matchup.home&&!matchup.away&&(prevMatchup.home===id||prevMatchup.away===id)) matchup={...prevMatchup};
+    save();saveMatchup();renderTeamsList();onMatchupChanged();renderSongTable();
+    showToast(`↺ Team "${t.name}" is back`);
+  });
 }
 function toggleTeamTagEdit(songId,eventId){
   const w=document.getElementById(`e-teams-wrap-${songId}`);if(w)w.style.display=GOAL_SIDE[eventId]?'':'none';

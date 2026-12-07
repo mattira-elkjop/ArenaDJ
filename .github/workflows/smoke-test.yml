@@ -1,0 +1,28 @@
+# Runs the headless smoke test (tools/smoke_test.py) on every push and pull request.
+# A red ✗ next to a commit on GitHub means something broke; the log shows which check failed.
+name: Smoke test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check the app script for syntax errors
+        run: |
+          python3 -c "import re;s=open('index.html',encoding='utf-8').read();open('/tmp/app.js','w').write(max(re.findall(r'<script>(.*?)</script>',s,re.S),key=len))"
+          node --check /tmp/app.js
+      - name: Run smoke test
+        run: python3 tools/smoke_test.py

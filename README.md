@@ -44,6 +44,7 @@ It runs entirely in the browser. No installation, no server, no account required
 - **Broken-video handling** — videos YouTube refuses are skipped automatically and marked ⚠ in the library
 - **Fits any screen** — the Live page scales itself to fill a laptop, a big TV or a phone
 - **Club branding** — `?team=<id>` gives a club its own colours and logo
+- **Game-day safety** — the screen stays awake while music plays, closing the tab mid-song asks first, warnings when the internet drops or settings can't be saved, *Undo* for deletions, and a "last backup" reminder
 - **Default library from repo** — the built-in song library lives in `arena-dj-settings.json` so it can be updated without touching the app code
 - **Installable PWA** — add to home screen on Android or iOS; works like a native app and updates automatically
 - **Mobile-friendly** — bottom navigation, swipe gestures on event buttons, touch-optimised scrubber

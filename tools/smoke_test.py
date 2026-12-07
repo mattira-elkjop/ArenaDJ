@@ -19,6 +19,9 @@ What it checks:
     while arranging, order survives reload; click-to-swap on desktop
   * setups: create/switch/reload keep songs, hidden buttons and timings per setup; teams are shared;
     export-all + import-bundle round trip; import-as-new-setup; an interrupted switch repairs itself
+  * undo (no confirm dialogs) for deleting a song, Clear Library, a team (tags in every setup) and a setup
+  * game-day safety: offline and storage-full notices, wake lock + leave warning while playing,
+    backup age, iPhone Safari "add to Home Screen" notice
 Exit code 0 = all passed.
 """
 import json, os, re, sys, tempfile
@@ -272,6 +275,78 @@ with sync_playwright() as p:
     check("setups: no page errors", not errs)
     if errs: print("   page errors:", errs[:3])
     pg.close()
+    # 9. Undo instead of "Are you sure?" (song, Clear Library, team, setup)
+    pg, errs = open_page(b, 1440, 900)
+    dialogs = []; pg.on("dialog", lambda d: dialogs.append(d.message))
+    undo = lambda: (pg.click("#toast .toast-action"), pg.wait_for_timeout(150))
+    n0, id1 = pg.evaluate("[songs.length, songs[3].id]")
+    pg.evaluate(f"()=>deleteSong('{id1}')")
+    gone = pg.evaluate(f"!songs.some(s=>s.id==='{id1}')"); undo()
+    check("undo: deleted song comes back at the same place, no confirm dialog",
+          gone and pg.evaluate(f"songs.length=={n0} && songs[3].id==='{id1}'") and not dialogs)
+    pg.evaluate("()=>clearSongLibrary()"); cleared = pg.evaluate("songs.length") == 0; undo()
+    pg.reload(); pg.wait_for_timeout(700)
+    check("undo: Clear Library undone, library still there after reload",
+          cleared and pg.evaluate(f"songs.length=={n0} && LS.getItem('arenaDJ_libraryEmptied')!=='1'"))
+    pg.evaluate("""()=>{teams=[{id:'t_u',name:'Undo IF'}];const g=songs.find(s=>s.event==='goal_home');g.teams=['t_u'];
+        window.__g=g.id;setMatchup&&setMatchup('home','t_u');save();}""")
+    pg.evaluate("()=>{document.getElementById('setup-new-title').value='Other';document.getElementById('setup-new-from').value='copy';createSetup();}")
+    pg.wait_for_timeout(300)
+    pg.evaluate("()=>switchSetup(setups.list[0].id)"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>deleteTeam('t_u')")
+    untagged = pg.evaluate("!teams.length && !songs.find(s=>s.id===window.__g).teams")
+    undo()
+    other = pg.evaluate("readSnapshot(setups.list[1].id).songs.filter(s=>(s.teams||[]).includes('t_u')).length")
+    check(f"undo: deleted team returns with its tags here and in the other setup ({other}), and in the matchup",
+          untagged and pg.evaluate("teams.length===1 && songs.find(s=>s.id===window.__g).teams[0]==='t_u' && matchup.home==='t_u'") and other == 1)
+    pg.evaluate("()=>deleteSetup(setups.list[1].id)"); one = pg.evaluate("setups.list.length") == 1; undo()
+    check("undo: deleted setup comes back with its songs",
+          one and pg.evaluate("setups.list.length===2 && readSnapshot(setups.list[1].id).songs.length>0"))
+    pg.evaluate("()=>deleteSong(songs[0].id)")
+    pg.evaluate("()=>switchSetup(setups.list[1].id)"); pg.wait_for_timeout(200)
+    check("undo: switching setups drops a pending undo", pg.evaluate("undoFn===null && !document.querySelector('#toast .toast-action')"))
+    check("undo: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
+    pg.close()
+
+    # 10. Game-day safety: offline / storage notices, leave warning, wake lock, backup age, iOS Safari notice
+    pg, errs = open_page(b, 1440, 900)
+    pg.context.set_offline(True); pg.evaluate("()=>window.dispatchEvent(new Event('offline'))"); pg.wait_for_timeout(100)
+    off = pg.evaluate("/No internet/.test(document.getElementById('sys-notices').textContent)")
+    pg.context.set_offline(False); pg.evaluate("()=>window.dispatchEvent(new Event('online'))"); pg.wait_for_timeout(100)
+    check("offline notice appears and goes away again", off and pg.evaluate("document.getElementById('sys-notices').textContent.trim()===''"))
+    r = pg.evaluate("""()=>{const orig=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError');};
+        songs[0].title='Changed';save(); Storage.prototype.setItem=orig;
+        return /could not be saved/.test(document.getElementById('sys-notices').textContent);}""")
+    check("storage-full notice appears when saving fails", r)
+    pg.evaluate("()=>closeStorageNotice()")
+    pg.evaluate("""()=>{window.__wl=0;Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{window.__wl++;
+        return{release:async()=>{},addEventListener(){}}}}});ytReady=true;
+        player={setVolume(){},getVolume(){return 100},loadVideoById(){},getCurrentTime(){return 0},getDuration(){return 0},
+                stopVideo(){},pauseVideo(){},playVideo(){},getPlayerState(){return 1},seekTo(){},cueVideoById(){}};}""")
+    pg.evaluate("()=>playSong(poolFor('intermission')[0],'intermission')"); pg.wait_for_timeout(150)
+    leave = pg.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;}")
+    check("playing a song takes the screen wake lock and closing the tab asks first", pg.evaluate("window.__wl") == 1 and leave)
+    pg.evaluate("()=>masterStop()")
+    idle = pg.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;}")
+    check("no leave warning when nothing plays", not idle)
+    pg.evaluate("()=>switchPage('settings')")
+    before = pg.evaluate("document.getElementById('io-backup-age').textContent")
+    pg.evaluate("()=>{pendingExport={json:'{}',name:'x.json'};confirmExportDownload();}")
+    after = pg.evaluate("document.getElementById('io-backup-age').textContent")
+    check(f"backup age: '{before}' -> '{after}'", before == "No backup yet" and after == "Last backup: today")
+    check("safety: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
+    pg.close()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+    pg = ctx.new_page(); pg.route("**/*", route); pg.goto(URL); pg.wait_for_timeout(700)
+    shown = pg.evaluate("/Home Screen/.test(document.getElementById('sys-notices').textContent)")
+    wide = pg.evaluate("document.documentElement.scrollWidth>innerWidth")
+    pg.evaluate("()=>dismissIosNotice()"); pg.reload(); pg.wait_for_timeout(700)
+    check("iPhone Safari tab: Home Screen notice, fits the phone, stays dismissed",
+          shown and not wide and pg.evaluate("document.getElementById('sys-notices').textContent.trim()===''"))
+    ctx.close()
     b.close()
 
 print(f"\n{sum(results)}/{len(results)} passed")
