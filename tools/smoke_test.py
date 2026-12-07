@@ -13,6 +13,8 @@ What it checks:
   * Clear Library empties the songs, keeps other settings, shows the Live-page hint, stays empty after a reload,
     works on a phone, and Reset to Default brings the defaults back
   * hidden buttons (Arrange > Hide): gone from Live page and shortcuts, back from the Hidden tray, survive reload
+  * Teams window: search/add library songs to a team (non-goal songs become a tagged Home goal copy), remove,
+    "+ Add a new song from YouTube" opens pre-filled and returns to the Teams window
   * arranging on a touch phone (from Settings): tap-to-swap, Hide, tap a hidden one back, nothing plays
     while arranging, order survives reload; click-to-swap on desktop
   * setups: create/switch/reload keep songs, hidden buttons and timings per setup; teams are shared;
@@ -174,6 +176,26 @@ with sync_playwright() as p:
     pg.click("#evtbtn-timeout .zone-mid"); pg.click("#evtbtn-final .zone-mid"); o1 = order()
     check("desktop arrange: click one button, then another, swaps them",
           o1.index("timeout") == o0.index("final") and o1.index("final") == o0.index("timeout") and not errs)
+    pg.close()
+
+    # 6c. Team goal songs from the Teams window
+    pg, errs = open_page(b, 390, 844)
+    pg.evaluate("()=>{teams=[{id:'t_a',name:'Team A'}];save();switchPage('settings');openTeamsModal();}")
+    pg.click(".team-songs-toggle"); pg.fill("#tsp-search-t_a", "bon jovi"); pg.click("#tsp-results-t_a button >> nth=0")
+    added = pg.evaluate("teamSongs('t_a').length")
+    non_goal = pg.evaluate("songs.find(s=>!s.event.startsWith('goal_')).title")
+    pg.fill("#tsp-search-t_a", non_goal); pg.click("#tsp-results-t_a button >> nth=0")
+    copied = pg.evaluate(f"songs.filter(s=>s.title==={json.dumps(non_goal)}&&s.event==='goal_home'&&(s.teams||[]).includes('t_a')).length")
+    pg.evaluate("()=>{window.__f=0;handleMidClick=()=>window.__f++;}")
+    pg.fill("#tsp-search-t_a", ""); pg.type("#tsp-search-t_a", "gwic", delay=10)
+    pg.click(".team-songs-panel .tsp-row button.btn-danger >> nth=0"); removed = pg.evaluate("teamSongs('t_a').length")
+    pg.click("button:has-text('+ Add a new song from YouTube')")
+    pre = pg.evaluate("({ev:getCheckedEvents('asm-event-checks'),team:[...document.querySelectorAll('#asm-team-checks input:checked')].map(i=>i.value)})")
+    pg.evaluate("()=>closeAddSongModal()"); pg.wait_for_timeout(100)
+    back = pg.evaluate("document.getElementById('teams-modal').classList.contains('open')&&!!document.getElementById('tsp-search-t_a')")
+    check(f"teams window: add {added}, non-goal copied {copied}, remove -> {removed}, YouTube preset {pre}, returns {back}, typing fires nothing",
+          added == 1 and copied == 1 and removed == 1 and pre == {"ev": ["goal_home"], "team": ["t_a"]} and back
+          and pg.evaluate("window.__f") == 0 and not pg.evaluate("document.documentElement.scrollWidth>innerWidth") and not errs)
     pg.close()
 
     # 7. Setups

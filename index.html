@@ -392,8 +392,8 @@ kbd{background:var(--surface2);border:1px solid var(--border);border-radius:3px;
 .settings-header{font-family:var(--font-display);font-size:34px;letter-spacing:4px;color:var(--team-accent);border-bottom:1px solid var(--border);padding-bottom:12px}
 .settings-section{display:flex;flex-direction:column;gap:11px}
 .settings-section-title{font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text-muted)}
-input[type=text],input[type=number],select{background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-body);font-size:13px;padding:7px 11px;outline:none;transition:border-color .2s}
-input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--ice-dim)}
+input[type=text],input[type=number],input.tsp-search,select{background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-body);font-size:13px;padding:7px 11px;outline:none;transition:border-color .2s}
+input[type=text]:focus,input[type=number]:focus,input.tsp-search:focus,select:focus{border-color:var(--ice-dim)}
 input[type=text]{min-width:200px}
 input[type=number]{width:84px}
 .btn{font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border-radius:5px;padding:8px 16px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;border:1px solid transparent}
@@ -508,7 +508,8 @@ input[type=number]{width:84px}
 .help-kbd-item{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:7px 12px;display:flex;align-items:center;gap:8px;font-family:var(--font-ui);font-size:12px;color:var(--text-muted)}
 .help-kbd-item kbd{font-size:12px}
 
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-ui);font-size:13px;font-weight:600;letter-spacing:1px;padding:9px 20px;border-radius:6px;opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;z-index:9999;white-space:nowrap}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font-ui);font-size:13px;font-weight:600;letter-spacing:1px;padding:9px 20px;border-radius:6px;opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;z-index:9999;white-space:nowrap;max-width:calc(100 * var(--vw) - 24px);box-sizing:border-box}
+@media(max-width:640px){#toast{white-space:normal;text-align:center;width:max-content;line-height:1.35}}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 ::-webkit-scrollbar{width:5px}
 ::-webkit-scrollbar-track{background:var(--bg)}
@@ -964,6 +965,17 @@ input[type=number]{width:84px}
 .team-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
 .team-row input[type=text]{flex:1;min-width:0}
 .team-row-count{font-family:var(--font-ui);font-size:11px;color:var(--text-muted);white-space:nowrap}
+.team-songs-toggle{background:none;border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-ui);font-size:12px;font-weight:600;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.team-songs-toggle:hover,.team-songs-toggle.open{border-color:var(--team-accent)}
+.team-songs-panel{margin:2px 0 10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui)}
+.tsp-head{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin:8px 0 4px}
+.tsp-head:first-child{margin-top:0}
+.tsp-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+.tsp-row:last-child{border-bottom:none}
+.tsp-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsp-empty{font-size:12px;color:var(--text-muted);padding:4px 0}
+.tsp-search{width:100%;min-width:0;margin-top:6px;box-sizing:border-box}
+.tsp-actions{display:flex;justify-content:flex-start;margin-top:10px}
 /* ═══════════════════════════════════════════════════════════════
    MOBILE — PORTRAIT PHONE (≤640px)
    All rules for this breakpoint live here, last in the stylesheet so
@@ -1728,7 +1740,7 @@ input[type=number]{width:84px}
 
     <div class="help-section">
       <div class="help-h2">Team Goal Songs</div>
-      <p>Different teams can have their own goal song. In <strong>Settings → Teams</strong> add the team names, then edit a goal song in the library and tick <strong>Team song for</strong>. On game day choose <strong>Home</strong> and <strong>Away</strong> above the event buttons: Goal Home and Goal Away then play each team's own songs. If a side has no team picked — or the team has no tagged song — the button plays the normal untagged goal songs.</p>
+      <p>Different teams can have their own goal song. In <strong>Settings → ⚑ Teams</strong> add the team names, then click a team's <strong>▸ goal songs</strong> to search your library and <strong>+ Add</strong> songs, remove them with ✕, or <strong>+ Add a new song from YouTube</strong> (Goal and the team are ticked for you). A library song that isn't a goal song yet is added as a Home goal song for that team, and the original stays where it was. You can also tag songs when adding them, or when editing a goal song in the library (<strong>Team song for</strong>). Removing a song from a team keeps it in your library as a normal goal song. On game day choose <strong>Home</strong> and <strong>Away</strong> above the event buttons: Goal Home and Goal Away then play each team's own songs. If a side has no team picked — or the team has no tagged song — the button plays the normal untagged goal songs.</p>
       <p>The matchup survives a refresh or crash during the game, and clears itself automatically 6 hours after the last goal song, so the next game day starts clean. Tap <strong>✕</strong> to clear it manually.</p>
     </div>
 
@@ -2112,7 +2124,7 @@ input[type=number]{width:84px}
       <button class="asm-close" onclick="closeTeamsModal()">✕</button>
     </div>
     <div class="settings-modal-body">
-      <p class="settings-modal-note" style="margin-bottom:12px">Add the teams that play in your arena. Then tag goal songs with a team (edit the song in the library). On game day, pick Home and Away on the Live page — each goal button plays that team's songs, or the generic goal songs if no team is picked.</p>
+      <p class="settings-modal-note" style="margin-bottom:12px">Add the teams that play in your arena. Open a team's <strong>goal songs</strong> to add songs from your library or from YouTube. (You can also tag songs when adding or editing them in the library.) On game day, pick Home and Away on the Live page — each goal button plays that team's songs, or the generic goal songs if no team is picked.</p>
       <div id="teams-list"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <input type="text" id="teams-new-entry" placeholder="New team, e.g. Malax IF" aria-label="New team" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();addTeam();}">
@@ -4520,15 +4532,17 @@ function updateApiKeyStatus(){
 function asmSwitchToApiKeySetting(){closeAddSongModal();switchPage('settings');setTimeout(openApiKeyModal,80);}
 
 // ── Modal open/close ───────────────────────────────
-function openAddSongModal(){
+function openAddSongModal(preset){
   const modal=document.getElementById('add-song-modal');
   modal.classList.add('open');
   document.body.style.overflow='hidden';
   // Default tab: search if API key exists, paste URL otherwise
   const hasKey=!!getYtApiKey();
   document.getElementById('asm-api-key-notice').style.display=hasKey?'none':'block';
-  // Build event checkboxes
-  buildEventCheckboxes('asm-event-checks',null);
+  // Build event checkboxes (preset: opened from a team's goal songs)
+  buildEventCheckboxes('asm-event-checks',preset&&preset.events||null);
+  updateAsmTeamRow();
+  document.querySelectorAll('#asm-team-checks input').forEach(i=>{i.checked=!!(preset&&preset.teams&&preset.teams.includes(i.value));});
   // Open on the most useful tab for the user
   if(hasKey){
     asmSwitchTab('search');
@@ -4540,6 +4554,7 @@ function openAddSongModal(){
 }
 function closeAddSongModal(){
   document.getElementById('add-song-modal').classList.remove('open');
+  if(asmReturnToTeam){ teamsExpanded=asmReturnToTeam; asmReturnToTeam=null; setTimeout(openTeamsModal,0); }
   document.body.style.overflow='';
   asmStopLoop();asmStopHead();
   // Reset all modal state so reopening starts clean
@@ -4882,7 +4897,7 @@ function asmConfirmAdd(){
     songs.push(song);
   });
   if(tagIds.length) invalidateGoalQueues();
-  save();renderSongTable();refreshAllPeeks();
+  save();renderSongTable();buildEventButtons();refreshAllPeeks();
   showToast(`✓ Added "${title}" to ${events.length} event${events.length>1?'s':''}`);
 
   // Reset and close
@@ -5271,18 +5286,98 @@ function clearMatchup(){
   matchup={home:null,away:null,ts:0};saveMatchup();onMatchupChanged();showToast('Matchup cleared');
 }
 
-function openTeamsModal(){renderTeamsList();document.getElementById('teams-modal').classList.add('open');setTimeout(()=>document.getElementById('teams-new-entry')?.focus(),100);}
-function closeTeamsModal(){document.getElementById('teams-modal').classList.remove('open');}
+function openTeamsModal(){renderTeamsList();document.getElementById('teams-modal').classList.add('open');setTimeout(()=>document.getElementById(teamsExpanded?'tsp-search-'+teamsExpanded:'teams-new-entry')?.focus(),100);}
+function closeTeamsModal(){document.getElementById('teams-modal').classList.remove('open');if(!asmReturnToTeam)teamsExpanded=null;}
 function renderTeamsList(){
   const el=document.getElementById('teams-list');if(!el)return;
   if(!teams.length){el.innerHTML='<div style="color:var(--text-muted);font-family:var(--font-ui);font-size:12px;padding:8px 0">No teams yet.</div>';return;}
   el.innerHTML=teams.map(t=>{
     const n=teamSongs(t.id).length;
+    const open=teamsExpanded===t.id;
     return `<div class="team-row">
       <input type="text" value="${esc(t.name)}" onchange="renameTeam('${t.id}',this.value)" aria-label="Team" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
-      <span class="team-row-count">${n} goal song${n!==1?'s':''}</span>
+      <button type="button" class="team-songs-toggle${open?' open':''}" onclick="toggleTeamSongs('${t.id}')" aria-expanded="${open}" title="Show, add or remove this team's goal songs">${open?'▾':'▸'} ${n} goal song${n!==1?'s':''}</button>
       <button class="btn btn-danger btn-sm" onclick="deleteTeam('${t.id}')" title="Delete team">✕</button>
-    </div>`;}).join('');
+    </div>${open?teamSongsPanel(t):''}`;}).join('');
+  if(teamsExpanded) renderTeamSearch(teamsExpanded);
+}
+// ── Team goal songs, edited from the Teams window ──
+let teamsExpanded=null;      // team id whose song panel is open
+let asmReturnToTeam=null;    // reopen the Teams window after "Add a new song" for this team
+const sideLabel=ev=>ev==='goal_home'?'Home':'Away';
+function toggleTeamSongs(id){ teamsExpanded=teamsExpanded===id?null:id; renderTeamsList(); if(teamsExpanded) setTimeout(()=>document.getElementById('tsp-search-'+id)?.focus(),50); }
+function teamSongsPanel(t){
+  const tagged=songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(t.id)).sort((a,b)=>a.title.localeCompare(b.title));
+  const list=tagged.length?tagged.map(s=>`<div class="tsp-row">
+      <span class="pill" style="color:${getPillColor(s.event)};border-color:${getPillColor(s.event)}">${sideLabel(s.event)}</span>
+      <span class="tsp-title" title="${esc(s.title)}">${esc(s.title)}</span>
+      <button class="btn btn-danger btn-sm" onclick="untagTeamSong('${s.id}','${t.id}')" title="Remove from ${esc(t.name)} (the song stays in your library)">✕</button>
+    </div>`).join(''):`<div class="tsp-empty">No goal songs for ${esc(t.name)} yet.</div>`;
+  return `<div class="team-songs-panel">
+    <div class="tsp-head">${esc(t.name)} goal songs</div>${list}
+    <div class="tsp-head">Add from your library</div>
+    <input type="search" class="tsp-search" id="tsp-search-${t.id}" placeholder="Search songs in your library…" aria-label="Search library" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" oninput="renderTeamSearch('${t.id}')">
+    <div id="tsp-results-${t.id}"></div>
+    <div class="tsp-actions"><button class="btn btn-secondary btn-sm" onclick="openAddSongForTeam('${t.id}')">+ Add a new song from YouTube</button></div>
+  </div>`;
+}
+// Library songs that could become this team's goal song: one entry per video, goal entries preferred
+function teamSearchCandidates(teamId,query){
+  const terms=normSearch(query).split(/\s+/).filter(Boolean);
+  const tagged=new Set(songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)).map(s=>s.videoId));
+  const byVid=new Map();
+  songs.forEach(s=>{
+    if(tagged.has(s.videoId)) return;
+    if(terms.length&&!terms.every(w=>normSearch(s.title).includes(w))) return;
+    const cur=byVid.get(s.videoId);
+    if(!cur||(GOAL_SIDE[s.event]&&!GOAL_SIDE[cur.event])) byVid.set(s.videoId,s);
+  });
+  // Goal songs first, then the rest, alphabetically
+  return [...byVid.values()].sort((a,b)=>(GOAL_SIDE[b.event]?1:0)-(GOAL_SIDE[a.event]?1:0)||a.title.localeCompare(b.title));
+}
+function renderTeamSearch(teamId){
+  const box=document.getElementById('tsp-results-'+teamId);if(!box)return;
+  const q=(document.getElementById('tsp-search-'+teamId)||{}).value||'';
+  const all=teamSearchCandidates(teamId,q); const MAX=8;
+  if(!songs.length){box.innerHTML='<div class="tsp-empty">Your library is empty. Add a new song from YouTube below.</div>';return;}
+  if(!all.length){
+    const terms=normSearch(q).split(/\s+/).filter(Boolean);
+    const onTeam=terms.length&&songs.some(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)&&s.teams.includes(teamId)&&terms.every(w=>normSearch(s.title).includes(w)));
+    box.innerHTML=`<div class="tsp-empty">${!q.trim()?'Every song is already on this team.':onTeam?'“'+esc(q.trim())+'” is already on this team (see the list above).':'No songs match “'+esc(q.trim())+'”. Try “+ Add a new song from YouTube”.'}</div>`;return;}
+  box.innerHTML=all.slice(0,MAX).map(s=>{
+    const c=getPillColor(s.event);
+    return `<div class="tsp-row">
+      <span class="pill" style="color:${c};border-color:${c}" title="Where it is now">${esc(GOAL_SIDE[s.event]?sideLabel(s.event)+' goal':getEventLabel(s.event))}</span>
+      <span class="tsp-title" title="${esc(s.title)}">${esc(s.title)}</span>
+      <button class="btn btn-primary btn-sm" onclick="tagTeamSong('${s.id}','${teamId}')" title="${GOAL_SIDE[s.event]?'Make this a goal song for the team':'Add as a Home goal song for the team (the original stays where it is)'}">+ Add</button>
+    </div>`;}).join('')+(all.length>MAX?`<div class="tsp-empty">${all.length-MAX} more — type to narrow the search.</div>`:'');
+}
+function afterTeamSongChange(){
+  invalidateGoalQueues(); save(); renderSongTable(); buildEventButtons(); refreshAllPeeks(); renderTeamsList();
+}
+function tagTeamSong(songId,teamId){
+  const s=songs.find(x=>x.id===songId),t=teamById(teamId); if(!s||!t) return;
+  if(GOAL_SIDE[s.event]){
+    s.teams=[...new Set([...(s.teams||[]),teamId])];
+    showToast(`✓ "${s.title}" is now a ${t.name} goal song`);
+  }else{
+    // Not a goal song yet: add a goal entry for it (same video and clip), tagged with the team
+    songs.push({id:uid(),title:s.title,videoId:s.videoId,event:'goal_home',startAt:s.startAt||0,duration:s.duration||0,teams:[teamId]});
+    showToast(`✓ Added "${s.title}" as a ${t.name} goal song`);
+  }
+  const q=document.getElementById('tsp-search-'+teamId)?.value||'';
+  afterTeamSongChange();
+  const inp=document.getElementById('tsp-search-'+teamId); if(inp){inp.value=q;renderTeamSearch(teamId);inp.focus();}
+}
+function untagTeamSong(songId,teamId){
+  const s=songs.find(x=>x.id===songId),t=teamById(teamId); if(!s||!t) return;
+  s.teams=(s.teams||[]).filter(x=>x!==teamId); if(!s.teams.length) delete s.teams;
+  afterTeamSongChange();
+  showToast(`Removed from ${t.name}. "${s.title}" stays in your library as a ${isTeamTagged(s)?'goal song for other teams':'regular '+sideLabel(s.event)+' goal song'}`,5000);
+}
+function openAddSongForTeam(teamId){
+  asmReturnToTeam=teamId; closeTeamsModal();
+  openAddSongModal({events:['goal_home'],teams:[teamId]});
 }
 function addTeam(){
   const inp=document.getElementById('teams-new-entry');const name=(inp.value||'').trim();
