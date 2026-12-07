@@ -831,6 +831,53 @@ input[type=number]{width:84px}
 .event-btn.dragging{opacity:.4}
 .event-btn.drop-over{outline:2px solid var(--team-accent);outline-offset:-2px}
 
+/* Hide button on each event button (arrange mode only) */
+.arrange-hide{
+  position:absolute;top:4px;right:34px;z-index:10;
+  display:flex;align-items:center;gap:4px;
+  color:rgba(255,255,255,.55);font-family:var(--font-ui);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  background:rgba(0,0,0,.35);border:1px solid transparent;border-radius:3px;padding:2px 6px;cursor:pointer;
+  transition:color .15s,background .15s,border-color .15s;
+}
+.arrange-hide svg{width:14px;height:14px}
+.arrange-hide:hover{color:var(--text);border-color:var(--red);background:rgba(0,0,0,.6)}
+/* Empty cells are only drawn while arranging */
+.layout-empty-cell.idle{border-color:transparent}
+
+/* Hidden-buttons tray (arrange mode) */
+.layout-hidden-tray{
+  display:none;align-items:center;flex-wrap:wrap;gap:8px;
+  padding:8px 16px;border-bottom:1px solid var(--border);background:rgba(200,232,255,.03);
+  font-family:var(--font-ui);flex-shrink:0;min-height:44px;transition:background .15s;
+}
+.layout-hidden-tray.drop-over{background:rgba(224,53,53,.10);outline:2px dashed var(--red);outline-offset:-4px}
+.lht-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-right:4px}
+.lht-empty{font-size:12px;color:var(--text-muted)}
+.lht-ghost{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  background:var(--surface);border:1px dashed var(--border);border-top:3px solid var(--ghost-color,var(--border));
+  border-radius:6px;padding:5px 12px 6px;cursor:grab;opacity:.75;color:var(--text);
+  font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:1px;text-align:left;
+  transition:opacity .15s,border-color .15s;
+}
+.lht-ghost small{font-size:10px;font-weight:600;color:var(--text-muted);letter-spacing:.5px}
+.lht-ghost:hover{opacity:1;border-color:var(--team-accent)}
+.lht-ghost.dragging{opacity:.3}
+
+/* Insert-row gap between rows (arrange mode) */
+.layout-insert-row{display:flex;justify-content:center;align-items:center;height:16px;flex-shrink:0;position:relative}
+.layout-insert-row::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent;transition:border-color .15s}
+.layout-insert-row:hover::before{border-top-color:var(--team-accent)}
+.layout-insert-row button{
+  position:relative;z-index:1;background:var(--bg);border:1px dashed var(--border);color:var(--text-muted);
+  font-family:var(--font-ui);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  padding:1px 12px;border-radius:10px;cursor:pointer;opacity:.6;transition:all .15s;
+}
+.layout-insert-row:hover button{opacity:1;border-color:var(--team-accent);color:var(--team-accent)}
+
+/* Shown when every button is hidden */
+.all-hidden-msg{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--text-muted);font-family:var(--font-ui);font-size:14px;line-height:1.6}
+
 /* Add row button */
 .layout-add-row-wrap{
   display:none;justify-content:center;
@@ -886,6 +933,17 @@ input[type=number]{width:84px}
 .empty-lib-banner .elb-text strong{color:var(--text)}
 .empty-lib-banner .elb-text span{color:#c3cbd8}
 .empty-lib-banner .btn{flex-shrink:0;white-space:nowrap}
+.setup-pick{display:flex;align-items:center;gap:8px;padding-right:12px;margin-right:4px;border-right:1px solid var(--border)}
+.setup-select{border-color:var(--team-accent)}
+.matchup-group{display:flex;align-items:center;gap:8px;min-width:0}
+.setup-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.setup-row input[type=text]{flex:1;min-width:0}
+.setup-row.active input[type=text]{border-color:var(--team-accent)}
+.setup-inuse{font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--green);padding:0 8px;white-space:nowrap}
+.setup-new{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.setup-new input{flex:2 1 180px;min-width:0}
+.setup-new select{flex:1 1 160px;min-width:0}
+.setup-section-label{font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-top:18px}
 .matchup-bar{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0;font-family:var(--font-ui)}
 .matchup-bar.active{background:rgba(46,201,122,.06)}
 .matchup-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted)}
@@ -910,7 +968,14 @@ input[type=number]{width:84px}
    ═══════════════════════════════════════════════════════════════ */
 @media(max-width:640px){
   /* Matchup bar on phones: compact, selects share the width */
-  .matchup-bar{padding:6px 10px;gap:6px}
+  .matchup-bar{padding:6px 10px;gap:6px;flex-wrap:wrap}
+  .setup-pick{flex:1 1 100%;border-right:none;padding-right:0;margin-right:0}
+  .setup-pick .matchup-label{display:inline;flex-shrink:0}
+  .setup-pick .matchup-select{flex:1;min-width:0}
+  .setup-row{flex-wrap:wrap;row-gap:6px}
+  .setup-row input[type=text]{flex:1 1 100%}
+  .setup-row .team-row-count{margin-right:auto}
+  .matchup-group{flex:1 1 100%;gap:6px}
   .matchup-label{display:none}
   .matchup-select{flex:1;min-width:0;max-width:none;font-size:14px;padding:6px 6px}
   .matchup-vs{margin:0}
@@ -1233,6 +1298,10 @@ input[type=number]{width:84px}
   .layout-row-grid{display:contents}
   .layout-row-controls,.layout-arrange-bar,.arrange-toggle-btn,.layout-add-row-wrap{display:none!important}
   .empty-lib-banner{flex-wrap:wrap;margin:8px 10px 0;padding:10px 12px;font-size:13px;gap:8px 10px}
+  /* Only a few buttons shown (others hidden): let them grow to fill the screen, bigger thumb targets */
+  .events-layout.few-btns{flex:1 1 auto !important;grid-auto-rows:minmax(0,1fr) !important;align-content:stretch !important}
+  .events-layout.few-btns .event-btn{height:100% !important;max-height:none !important}
+  .events-layout.few-btns .btn-zones{flex:1 1 auto !important;height:auto !important}
   .empty-lib-banner .btn{width:100%;text-align:center;padding:10px}
 }
 
@@ -1377,16 +1446,23 @@ input[type=number]{width:84px}
     <button class="arrange-toggle-btn kbd-section-mobile-hide" id="arrange-toggle-btn" onclick="toggleArrangeMode()" title="Arrange event buttons">⊞ Arrange</button>
   </div>
   <div class="layout-arrange-bar" id="layout-arrange-bar" style="display:none">
-    <span class="layout-arrange-hint">Drag buttons to reorder · Set columns and size per row · <strong>+ Add Row</strong> to create new rows</span>
+    <span class="layout-arrange-hint">Drag buttons to move them · Set columns and size per row · <strong>Hide</strong> takes a button off the Live page (its songs are kept) · <strong>+ Row here</strong> adds a row anywhere</span>
     <button class="btn btn-primary btn-sm" onclick="saveLayout()">✓ DONE</button>
   </div>
+  <div class="layout-hidden-tray" id="layout-hidden-tray" style="display:none"></div>
   <div class="matchup-bar" id="matchup-bar" style="display:none">
+    <span class="setup-pick" id="setup-pick" style="display:none">
+      <span class="matchup-label">Setup</span>
+      <select id="setup-select" class="matchup-select setup-select" onchange="switchSetup(this.value)" aria-label="Setup"></select>
+    </span>
+    <span class="matchup-group" id="matchup-group">
     <span class="matchup-label">Home</span>
     <select id="matchup-home" class="matchup-select" onchange="setMatchup('home',this.value)"></select>
     <span class="matchup-vs">vs</span>
     <span class="matchup-label">Away</span>
     <select id="matchup-away" class="matchup-select" onchange="setMatchup('away',this.value)"></select>
     <button class="matchup-clear" id="matchup-clear" onclick="clearMatchup()" title="Clear matchup">✕</button>
+    </span>
   </div>
   <div class="empty-lib-banner" id="empty-lib-banner" role="status" style="display:none">
     <span class="elb-icon" aria-hidden="true">♫</span>
@@ -1466,6 +1542,11 @@ input[type=number]{width:84px}
   <div class="settings-section settings-tools-row">
     <div class="settings-section-title">Configuration</div>
     <div class="settings-tools-btns">
+      <div class="settings-tool-card" onclick="openSetupsModal()">
+        <div class="stc-icon">☰</div>
+        <div class="stc-label">Setups</div>
+        <div class="stc-hint" id="setups-card-hint">Different playlists per series</div>
+      </div>
       <div class="settings-tool-card" onclick="openPlaybackModal()">
         <div class="stc-icon">⚙</div>
         <div class="stc-label">Playback Settings</div>
@@ -1549,6 +1630,14 @@ input[type=number]{width:84px}
       </ul>
       <div class="help-h3">Up Next</div>
       <p>The bottom strip shows the next queued song. Click <strong>⟳</strong> to re-roll to a different random song without affecting what's currently playing.</p>
+      <div class="help-h3">Fewer Buttons: Hide, Move, Add Rows</div>
+      <p>On a computer, click <strong>⊞ Arrange</strong> (top right of the Live page). Then:</p>
+      <ul>
+        <li><strong>Hide</strong> (on each button) takes a button off the Live page. Its songs are kept, and its keyboard shortcut is switched off while it's hidden.</li>
+        <li><strong>Hidden buttons</strong> (the strip at the top) lists what you've hidden. Drag one back onto the grid, or click it to put it in the first free spot.</li>
+        <li>Drag buttons to move them, set columns and size per row, and use <strong>+ Row here</strong> to add a row anywhere, between existing rows too.</li>
+        <li>Click <strong>✓ Done</strong> to save. Phones show the same buttons in the same order, and a few buttons get bigger to fill the screen.</li>
+      </ul>
       <div class="help-h3">Keyboard Shortcuts</div>
       <div class="help-kbd-grid" id="help-kbd-grid"></div>
       <p>All shortcuts can be customised in Settings → Keyboard Shortcuts. <kbd>SPACE</kbd> is always reserved for play/pause. The three Global Actions (Next Song, Replay, Announcement Fade) are also configurable and support modifier combinations like <kbd>Ctrl+→</kbd>.</p>
@@ -1587,8 +1676,20 @@ input[type=number]{width:84px}
     </div>
 
     <div class="help-section">
+      <div class="help-h2">Setups (Different Playlists per Series)</div>
+      <p>A <strong>setup</strong> is a complete playlist for one kind of game: its own songs, which buttons are shown, button layout and names, and playback timings. For example "Junior games" with only Intermission and the two Goal buttons, and "Men's series" with every button.</p>
+      <ul>
+        <li><strong>Create:</strong> Settings → <strong>☰ Setups</strong> → give it a name and choose how it starts: a copy of the current setup, empty, or the built-in library. You switch to the new setup straight away.</li>
+        <li><strong>Switch:</strong> with two or more setups, a <strong>Setup ▾</strong> menu appears at the top of the Live page. Switching stops the music (it asks first).</li>
+        <li><strong>Shared by all setups:</strong> teams, keyboard shortcuts, YouTube API key and screen scale.</li>
+      </ul>
+      <p>Everything you change (songs, Clear Library, Arrange, Import) only affects the setup in use.</p>
+    </div>
+
+    <div class="help-section">
       <div class="help-h2">Import &amp; Export</div>
-      <p>Use <strong>Export .JSON</strong> to save a full backup of your songs, settings, and shortcuts. Use <strong>Import .JSON</strong> to restore on the same or a different device. Files from older versions are migrated automatically.</p>
+      <p><strong>↓ Export</strong> saves the setup in use as one file: its songs, buttons and settings, plus your shortcuts and teams. <strong>↑ Import</strong> loads such a file into the setup in use, replacing its songs. Files from older versions are migrated automatically.</p>
+      <p>In <strong>☰ Setups</strong> you can also export any single setup (↓ on its row), <strong>import a file as a new setup</strong> (nothing else changes), or <strong>export all setups in one file</strong>, a full backup for moving to a new computer. Importing that file adds all its setups.</p>
       <p>To build your own playlist from zero, use <strong>✕ Clear Library</strong>. It removes every song but keeps your playback settings, shortcuts, button layout and names, and teams. The library then stays empty until you add songs. <strong>↺ Reset to Default</strong> brings back the built-in library at any time.</p>
       <div class="help-tip"><strong>Tip:</strong> Export a backup before making large changes to your library.</div>
     </div>
@@ -1929,6 +2030,36 @@ input[type=number]{width:84px}
 <!-- ══════════════════════════════════════════════════
      EVENT NAMES MODAL
      ══════════════════════════════════════════════════ -->
+<div id="setups-modal" class="settings-modal-overlay" onclick="handleSettingsOverlayClick(event,'setups-modal')">
+  <div class="settings-modal-panel" style="max-width:640px">
+    <div class="settings-modal-header">
+      <span class="settings-modal-title">☰ SETUPS</span>
+      <button class="asm-close" onclick="closeSetupsModal()">✕</button>
+    </div>
+    <div class="settings-modal-body">
+      <p class="settings-modal-note" style="margin-bottom:6px">A setup is a complete playlist for one kind of game: its own <strong>songs</strong>, <strong>which buttons are shown</strong>, button layout and names, and playback timings. For example "Junior games" with only Intermission and Goals, and "Men's series" with every button.</p>
+      <p class="settings-modal-note" style="margin-bottom:10px">Shared by all setups: teams, keyboard shortcuts, YouTube API key and screen scale. With two or more setups, a <strong>Setup ▾</strong> menu appears on the Live page.</p>
+      <div id="setups-list"></div>
+      <div class="setup-section-label">New setup</div>
+      <div class="setup-new">
+        <input type="text" id="setup-new-name" placeholder="Name, e.g. Junior games" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();createSetup();}">
+        <select id="setup-new-from" aria-label="Start from">
+          <option value="copy">Start as a copy of the current setup</option>
+          <option value="empty">Start empty (no songs)</option>
+          <option value="default">Start from the built-in library</option>
+        </select>
+        <button class="btn btn-primary" onclick="createSetup()">+ CREATE</button>
+      </div>
+    </div>
+    <div class="settings-modal-footer" style="flex-wrap:wrap">
+      <label class="btn btn-secondary" style="cursor:pointer" title="Add a settings file as a new setup (your current setup is not changed)">↑ Import as new setup<input type="file" accept=".json" onchange="importAsNewSetup(event)" style="display:none"></label>
+      <button class="btn btn-secondary" onclick="exportAllSetups()" title="One file with every setup, teams and shortcuts: a full backup of this device">↓ Export all (one file)</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary" onclick="closeSetupsModal()">DONE</button>
+    </div>
+  </div>
+</div>
+
 <div id="export-name-modal" class="settings-modal-overlay" onclick="handleSettingsOverlayClick(event,'export-name-modal')">
   <div class="settings-modal-panel" style="max-width:440px">
     <div class="settings-modal-header">
@@ -1992,7 +2123,7 @@ input[type=number]{width:84px}
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 // ══════════════════════════════════════════════════
-const CURRENT_VERSION = 8;
+const CURRENT_VERSION = 9;
 // Safe localStorage shim — some browsers (Safari private mode, "block all cookies", kiosk
 // setups) throw on any access. The app must still run, just without persistence.
 const LS=(()=>{
@@ -2120,7 +2251,8 @@ function lsGet(key,fallback,validate){
 }
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function load(){
-  layoutConfig=lsGet('arenaDJ_layout',null,v=>Array.isArray(v)&&v.every(r=>r&&Array.isArray(r.cells)));
+  loadSetups(); // first: repairs the main keys if a setup switch was interrupted
+  layoutConfig=sanitizeLayout(lsGet('arenaDJ_layout',null,v=>Array.isArray(v)&&v.every(r=>r&&Array.isArray(r.cells))));
   eventNames  =lsGet('arenaDJ_eventNames',{},isObj);
   songs       =lsGet('arenaDJ_songs',[],Array.isArray);
   globalConfig={...globalConfig,...lsGet('arenaDJ_config',{},isObj)};
@@ -2153,6 +2285,9 @@ const MIGRATIONS={
   3:d=>{}, 4:d=>{}, 5:d=>{},
   6:d=>{ if(d.songs) d.songs=stripWarmupTiming(d.songs); },
   7:d=>{ if(!Array.isArray(d.teams)) d.teams=[]; },
+  // v9: optional setupName, multi-setup bundle files, hidden buttons (events absent from layoutConfig).
+  // Nothing to convert: every v8 layout already contains all its buttons.
+  8:d=>{},
 };
 const VALID_EVENT_IDS=new Set(EVENT_DEFS.map(d=>d.id));
 function migrateImport(data){
@@ -2169,6 +2304,7 @@ function migrateImport(data){
   if(data.layoutConfig!==undefined){
     const ok=Array.isArray(data.layoutConfig)&&data.layoutConfig.every(r=>r&&Array.isArray(r.cells)&&[1,2,3,4].includes(r.cols));
     if(!ok){console.warn('[Arena DJ] Ignoring invalid layoutConfig in import');delete data.layoutConfig;}
+    else data.layoutConfig=sanitizeLayout(data.layoutConfig);
   }
   ['globalConfig','kbdConfig','eventNames'].forEach(k=>{ if(data[k]!==undefined&&!isObj(data[k])) delete data[k]; });
   if(data.teams!==undefined){
@@ -2660,6 +2796,26 @@ let   dragSrcRow   = null, dragSrcIdx = null; // drag state
 
 const NO_SONGS_TEXT='Add in Settings'; // short: must fit the phone strip; the button already says "0 songs"
 function getLayout(){ return layoutConfig || DEFAULT_LAYOUT; }
+// Arrange edits mutate the layout: make sure that is a private copy, never DEFAULT_LAYOUT itself
+function editableLayout(){
+  if(!layoutConfig) layoutConfig=JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+  return layoutConfig;
+}
+// Unknown or duplicate event ids in a stored/imported layout become empty cells.
+// An event that is in no cell is a hidden button (v9): its songs stay, it just isn't on the Live page.
+function sanitizeLayout(ly){
+  if(!Array.isArray(ly)) return null;
+  const seen=new Set();
+  return ly.filter(r=>r&&Array.isArray(r.cells)).map(r=>{
+    const cols=[1,2,3,4].includes(r.cols)?r.cols:Math.min(4,Math.max(1,r.cells.length||1));
+    const cells=r.cells.slice(0,cols).map(c=>{ if(typeof c!=='string'||!VALID_EVENT_IDS.has(c)||seen.has(c)) return null; seen.add(c); return c; });
+    while(cells.length<cols) cells.push(null);
+    return {cols,size:['S','M','L','XL'].includes(r.size)?r.size:'M',cells};
+  });
+}
+function placedEvents(){ const set=new Set(); getLayout().forEach(r=>r.cells.forEach(c=>{if(c)set.add(c);})); return set; }
+function hiddenEventIds(){ const placed=placedEvents(); return EVENT_DEFS.map(d=>d.id).filter(id=>!placed.has(id)); }
+function isEventHidden(id){ return !placedEvents().has(id); }
 
 function makeEventBtn(id){
   const def=EVENT_DEFS.find(d=>d.id===id);if(!def)return null;
@@ -2720,6 +2876,7 @@ function buildEventButtons(){
   updateEmptyLibraryHint();
   const layout=document.getElementById('events-layout');
   layout.innerHTML='';
+  layout.classList.remove('few-btns');
   const rows=getLayout();
   // Detect mobile: portrait ≤640px OR landscape phone (≤900px wide AND ≤500px tall)
   const isMobile=window.innerWidth<=640||(window.innerHeight<=500&&window.innerWidth<=900);
@@ -2736,18 +2893,31 @@ function buildEventButtons(){
         layout.appendChild(btn);
       });
     });
+    if(!layout.children.length) layout.appendChild(allHiddenMsg());
+    // Portrait phones: with 6 or fewer buttons, they stretch to fill the screen
+    layout.classList.toggle('few-btns',window.innerWidth<=640&&layout.querySelectorAll('.event-btn').length<=6&&layout.querySelectorAll('.event-btn').length>0);
 
     // Update arrange/add-row bar visibility
     const arrangeBar=document.getElementById('layout-arrange-bar');
     if(arrangeBar) arrangeBar.style.display='none';
     const addWrap=document.getElementById('layout-add-row-wrap');
     if(addWrap) addWrap.style.display='none';
+    const tray=document.getElementById('layout-hidden-tray');
+    if(tray) tray.style.display='none';
     buildKbdHintStrip();
     return; // skip desktop layout
   }
 
   // ── DESKTOP: full layout-row / layout-row-grid structure ─────────────
   rows.forEach((row,ri)=>{
+    // Outside arrange mode a row whose buttons are all hidden takes no space
+    if(!arrangeMode&&!row.cells.some(c=>c)) return;
+    if(arrangeMode){
+      const ins=document.createElement('div');
+      ins.className='layout-insert-row';
+      ins.innerHTML=`<button onclick="layoutInsertRow(${ri})" title="Insert an empty row here">+ Row here</button>`;
+      layout.appendChild(ins);
+    }
     const rowEl=document.createElement('div');
     rowEl.className='layout-row';
     rowEl.dataset.ri=ri;
@@ -2775,7 +2945,7 @@ function buildEventButtons(){
     row.cells.forEach((id,ci)=>{
       if(!id){
         const empty=document.createElement('div');
-        empty.className='layout-empty-cell';
+        empty.className='layout-empty-cell'+(arrangeMode?'':' idle');
         empty.dataset.ri=ri; empty.dataset.ci=ci;
         if(arrangeMode) wireDropTarget(empty,ri,ci);
         grid.appendChild(empty);
@@ -2791,6 +2961,13 @@ function buildEventButtons(){
         handle.textContent='⠿';
         handle.title='Drag to move';
         btn.appendChild(handle);
+        const hide=document.createElement('button');
+        hide.className='arrange-hide';hide.type='button';
+        hide.title='Hide this button from the Live page (its songs are kept). Bring it back from Hidden buttons.';
+        hide.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Hide';
+        hide.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();layoutHideEvent(id);});
+        hide.addEventListener('mousedown',e=>e.stopPropagation());
+        btn.appendChild(hide);
         wireDrag(btn,ri,ci);
       }
       if(arrangeMode) wireDropTarget(btn,ri,ci);
@@ -2801,17 +2978,21 @@ function buildEventButtons(){
     layout.appendChild(rowEl);
   });
 
+  if(!layout.children.length) layout.appendChild(allHiddenMsg());
+
   // Add row button
   const addWrap=document.getElementById('layout-add-row-wrap');
   if(addWrap) addWrap.style.display=arrangeMode&&!isMobile?'flex':'none';
   const arrangeBar=document.getElementById('layout-arrange-bar');
   if(arrangeBar) arrangeBar.style.display=arrangeMode&&!isMobile?'flex':'none';
+  renderHiddenTray();
 
   buildKbdHintStrip();
 }
 
 // ── Arrange mode toggle ────────────────────────────────────────────────────
 function toggleArrangeMode(){
+  if(arrangeMode){saveLayout();return;}
   arrangeMode=!arrangeMode;
   const btn=document.getElementById('arrange-toggle-btn');
   if(btn){
@@ -2832,7 +3013,7 @@ function saveLayout(){
 
 // ── Row controls ──────────────────────────────────────────────────────────
 function layoutSetCols(ri,cols){
-  const ly=getLayout();
+  const ly=editableLayout();
   const row=ly[ri];if(!row)return;
   if(cols<row.cols){
     // Shrinking — only allow if trailing cells are empty
@@ -2849,13 +3030,13 @@ function layoutSetCols(ri,cols){
   buildEventButtons();
 }
 function layoutSetSize(ri,size){
-  const ly=getLayout();
+  const ly=editableLayout();
   if(ly[ri]) ly[ri].size=size;
   layoutConfig=ly;
   buildEventButtons();
 }
 function layoutDeleteRow(ri){
-  const ly=getLayout();
+  const ly=editableLayout();
   const row=ly[ri];if(!row)return;
   if(row.cells.some(c=>c)){showToast('Row must be empty before deleting');return;}
   ly.splice(ri,1);
@@ -2863,13 +3044,74 @@ function layoutDeleteRow(ri){
   buildEventButtons();
 }
 function layoutAddRow(){
-  const ly=getLayout();
+  const ly=editableLayout();
   ly.push({cols:4,size:'M',cells:[null,null,null,null]});
   layoutConfig=ly;
   buildEventButtons();
   // Scroll to bottom
   document.getElementById('events-layout').scrollTop=99999;
 }
+function layoutInsertRow(ri){
+  const ly=editableLayout();
+  ly.splice(ri,0,{cols:4,size:'M',cells:[null,null,null,null]});
+  buildEventButtons();
+}
+function layoutHideEvent(id){
+  const ly=editableLayout();
+  ly.forEach(r=>{r.cells=r.cells.map(c=>c===id?null:c);});
+  if(currentEventId===id||(isPaused&&lastEventId===id)) masterStop();
+  buildEventButtons();
+}
+// Put a hidden button back: into the given cell, else the first empty cell, else a new row
+function layoutShowEvent(id,ri,ci){
+  const ly=editableLayout();
+  if(!isEventHidden(id)) return;
+  if(ri!=null&&ly[ri]&&ci<ly[ri].cells.length){
+    ly[ri].cells[ci]=id; // a button already there goes to Hidden buttons
+  }else{
+    let done=false;
+    for(const r of ly){ const i=r.cells.indexOf(null); if(i>=0){r.cells[i]=id;done=true;break;} }
+    if(!done) ly.push({cols:4,size:'M',cells:[id,null,null,null]});
+  }
+  buildEventButtons();refreshAllPeeks();
+}
+function allHiddenMsg(){
+  const d=document.createElement('div');d.className='all-hidden-msg';
+  d.innerHTML=arrangeMode?'All buttons are hidden. Drag them back from <strong>Hidden buttons</strong> above.'
+    :'All buttons are hidden.<br><button class="btn btn-primary" style="margin-top:12px" onclick="showAllButtons()">Show all buttons</button>';
+  return d;
+}
+function showAllButtons(){ layoutConfig=null; save(); buildEventButtons(); refreshAllPeeks(); showToast('All buttons are back'); }
+let dragHiddenId=null;
+function renderHiddenTray(){
+  const tray=document.getElementById('layout-hidden-tray');if(!tray)return;
+  const isMobile=window.innerWidth<=640||(window.innerHeight<=500&&window.innerWidth<=900);
+  if(!arrangeMode||isMobile){tray.style.display='none';return;}
+  tray.style.display='flex';
+  const hidden=hiddenEventIds();
+  tray.innerHTML='<span class="lht-label">Hidden buttons</span>'+(hidden.length
+    ? hidden.map(id=>`<button type="button" class="lht-ghost" draggable="true" data-eid="${id}" style="--ghost-color:${getPillColor(id)}" title="Drag onto the grid, or click to put it back in the first free spot">${esc(getEventLabel(id))}${getEventSub(id)?`<small>${esc(getEventSub(id))}</small>`:''}</button>`).join('')
+    : '<span class="lht-empty">None. Click <strong>Hide</strong> on a button, or drag a button here, to take it off the Live page.</span>');
+  tray.querySelectorAll('.lht-ghost').forEach(g=>{
+    const id=g.dataset.eid;
+    g.addEventListener('click',()=>layoutShowEvent(id));
+    g.addEventListener('dragstart',e=>{dragHiddenId=id;dragSrcRow=null;dragSrcIdx=null;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id);}catch(_){}setTimeout(()=>g.classList.add('dragging'),0);});
+    g.addEventListener('dragend',()=>{dragHiddenId=null;g.classList.remove('dragging');document.querySelectorAll('.drop-over').forEach(el=>el.classList.remove('drop-over'));});
+  });
+}
+// Dropping a placed button on the tray hides it
+(function wireTrayDrop(){
+  const tray=document.getElementById('layout-hidden-tray');if(!tray)return;
+  tray.addEventListener('dragover',e=>{ if(dragSrcRow===null) return; e.preventDefault(); tray.classList.add('drop-over'); });
+  tray.addEventListener('dragleave',e=>{ if(!tray.contains(e.relatedTarget)) tray.classList.remove('drop-over'); });
+  tray.addEventListener('drop',e=>{
+    e.preventDefault();tray.classList.remove('drop-over');
+    if(dragSrcRow===null||dragSrcIdx===null) return;
+    const id=getLayout()[dragSrcRow]?.cells[dragSrcIdx];
+    dragSrcRow=null;dragSrcIdx=null;
+    if(id) layoutHideEvent(id);
+  });
+})();
 
 // ── Drag and drop ─────────────────────────────────────────────────────────
 function wireDrag(btn,ri,ci){
@@ -2892,9 +3134,10 @@ function wireDropTarget(el,ri,ci){
   el.addEventListener('dragleave',()=>el.classList.remove('drop-over'));
   el.addEventListener('drop',e=>{
     e.preventDefault();el.classList.remove('drop-over');
+    if(dragHiddenId){const id=dragHiddenId;dragHiddenId=null;layoutShowEvent(id,ri,ci);return;}
     if(dragSrcRow===null||dragSrcIdx===null)return;
     if(dragSrcRow===ri&&dragSrcIdx===ci)return;
-    const ly=getLayout();
+    const ly=editableLayout();
     const srcId=ly[dragSrcRow]?.cells[dragSrcIdx];
     const dstId=ly[ri]?.cells[ci];
     // Swap
@@ -3161,7 +3404,7 @@ function buildKbdHintStrip(){
   sp.innerHTML=`<kbd>Space</kbd><span>Play / Pause</span>`;strip.appendChild(sp);
   // Event trigger shortcuts
   EVENT_DEFS.forEach(def=>{
-    const k=kbdConfig[def.id];if(!k)return;
+    const k=kbdConfig[def.id];if(!k||isEventHidden(def.id))return;
     const el=document.createElement('div');el.className='kbd-item';
     el.innerHTML=`<kbd>${esc(k)}</kbd><span>${getEventLabel(def.id)}${getEventSub(def.id)?' — '+getEventSub(def.id):''}</span>`;
     strip.appendChild(el);
@@ -3217,7 +3460,7 @@ document.addEventListener('keydown',e=>{
   // Event trigger shortcuts
   const def=EVENT_DEFS.find(d=>{
     const k=kbdConfig[d.id];
-    if(!k)return false;
+    if(!k||isEventHidden(d.id))return false; // hidden buttons are off the Live page, shortcuts included
     // Legacy single-char stored lowercase — compare case-insensitively
     return k===combo||k.toLowerCase()===combo.toLowerCase();
   });
@@ -3641,7 +3884,7 @@ function markLibraryEmptied(){ if(songs.length===0) LS.setItem(LIBRARY_EMPTIED_K
 function clearSongLibrary(){
   if(!songs.length){showToast('The library is already empty');return;}
   const confirmed = window.confirm(
-    'Clear the song library and start from zero?\n\n' +
+    'Clear the song library' + (multiSetups()?' of setup "'+setupName(setups.active)+'"':'') + ' and start from zero?\n\n' +
     'This will DELETE all ' + songs.length + ' song(s).\n\n' +
     'Kept: playback settings, keyboard shortcuts, button layout and names, teams, API key.\n\n' +
     'Tip: Export a backup first if you might want these songs back. ' +
@@ -3660,7 +3903,7 @@ function clearSongLibrary(){
 }
 async function resetToDefaultSongs(){
   const confirmed = window.confirm(
-    'Reset song library to defaults?\n\n' +
+    'Reset song library' + (multiSetups()?' of setup "'+setupName(setups.active)+'"':'') + ' to defaults?\n\n' +
     'This will DELETE all ' + songs.length + ' current song(s) and reload the default library from the repo.\n\n' +
     'Your keyboard shortcuts and global settings will be kept.\n\n' +
     'Export a backup first if you want to keep your current library.'
@@ -3684,12 +3927,22 @@ async function resetToDefaultSongs(){
 // Chrome/Edge desktop: native "Save as" window (choose folder + name).
 // Other browsers / phones: in-app name dialog, then a normal download.
 // The file format itself is unchanged — import still migrates every older version.
-function exportPayload(){
-  return JSON.stringify({songs,globalConfig,kbdConfig,layoutConfig:layoutConfig||DEFAULT_LAYOUT,eventNames,teams,version:CURRENT_VERSION},null,2);
+// One setup = one file (same format as before, plus setupName). The active setup lives in the
+// main keys; others come from their stored snapshot.
+function setupExportObj(id){
+  const active=!setups||id==null||id===setups.active;
+  const snap=active?snapshotCurrent():readSnapshot(id);
+  if(!snap) throw new Error('That setup could not be read');
+  const o={songs:snap.songs||[],globalConfig:{...globalConfig,...pickPlayback(snap.playback)},kbdConfig,
+    layoutConfig:snap.layoutConfig||DEFAULT_LAYOUT,eventNames:snap.eventNames||{},teams,version:CURRENT_VERSION};
+  if(setups) o.setupName=setupName(active?setups.active:id);
+  return o;
 }
-function defaultExportName(){
+function exportPayload(){ return JSON.stringify(setupExportObj(null),null,2); }
+function defaultExportName(label){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
-  return `arena-dj-settings-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
+  const slug=label?String(label).trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').replace(/\s+/g,'-').slice(0,60):'';
+  return `arena-dj-${slug||'settings'}-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
 }
 function sanitizeFileName(name){
   name=(name||'').trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/^\.+/,'');
@@ -3697,12 +3950,19 @@ function sanitizeFileName(name){
   if(!/\.json$/i.test(name)) name+='.json';
   return name.slice(0,150);
 }
-async function exportSettings(){
-  const json=exportPayload();
+let pendingExport=null; // {json,name} waiting for the file-name dialog
+function exportSettings(){ exportSetup(null); }
+function exportSetup(id){
+  let json;
+  try{ json=JSON.stringify(setupExportObj(id),null,2); }catch(e){ showToast('⚠ '+e.message,5000); return; }
+  saveJsonFile(json,defaultExportName(setups&&setups.list.length>1?setupName(id==null?setups.active:id):''));
+}
+async function saveJsonFile(json,suggested){
+  pendingExport={json,name:suggested};
   if(typeof window.showSaveFilePicker==='function'){
     try{
       const handle=await window.showSaveFilePicker({
-        suggestedName:defaultExportName(),
+        suggestedName:suggested,
         types:[{description:'Arena DJ settings',accept:{'application/json':['.json']}}]
       });
       const w=await handle.createWritable();await w.write(json);await w.close();
@@ -3717,14 +3977,14 @@ async function exportSettings(){
 }
 function openExportNameModal(){
   const inp=document.getElementById('export-name-input');
-  inp.value=defaultExportName().replace(/\.json$/,'');
+  inp.value=(pendingExport?pendingExport.name:defaultExportName()).replace(/\.json$/,'');
   document.getElementById('export-name-modal').classList.add('open');
   setTimeout(()=>{inp.focus();inp.select();},80);
 }
 function closeExportNameModal(){document.getElementById('export-name-modal').classList.remove('open');}
 function confirmExportDownload(){
   const name=sanitizeFileName(document.getElementById('export-name-input').value);
-  const blob=new Blob([exportPayload()],{type:'application/json'});
+  const blob=new Blob([pendingExport?pendingExport.json:exportPayload()],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   closeExportNameModal();
@@ -3736,23 +3996,275 @@ function importSettings(e){
   r.onload=ev=>{
     try{
       let data=JSON.parse(ev.target.result);const orig=data.version||1;
+      if(isBundle(data)){ importBundle(data); return; }
       data=migrateImport(data);
+      if(currentEventId||isPaused) masterStop();
+      if(data.teams) remapSongTeams(data.songs,mergeTeams(data.teams));
       if(data.songs)songs=data.songs;
       if(data.globalConfig)globalConfig={...globalConfig,...data.globalConfig};
       if(data.kbdConfig)kbdConfig={...kbdConfig,...data.kbdConfig};
       if(data.layoutConfig)layoutConfig=data.layoutConfig;
       if(data.eventNames)eventNames=data.eventNames;
-      if(data.teams)teams=data.teams;
       // Drop a matchup pointing at teams that no longer exist after import
       ['home','away'].forEach(side=>{ if(matchup[side]&&!teams.some(t=>t.id===matchup[side])) matchup[side]=null; });
       saveMatchup();renderMatchupBar();
       EVENT_DEFS.forEach(def=>{if(!(def.id in kbdConfig))kbdConfig[def.id]=def.defaultKey;});
       EVENT_DEFS.forEach(def=>{delete eventQueues[def.id];delete eventQueuePos[def.id];});
       save();if(data.songs)markLibraryEmptied();loadConfigUI();buildKbdSettingsGrid();renderSongTable();buildEventButtons();refreshAllPeeks();
-      showToast('✓ Imported'+(orig<CURRENT_VERSION?` (migrated from v${orig})`:''));
+      renderSetupsUI();
+      showToast('✓ Imported'+(setups&&setups.list.length>1?' into setup "'+setupName(setups.active)+'"':'')+(orig<CURRENT_VERSION?` (migrated from v${orig})`:''));
     }catch(err){console.error(err);showToast('⚠ Import failed — '+(err.message||'invalid file'),5000);}
   };
   r.readAsText(file);e.target.value='';
+}
+
+// ══════════════════════════════════════════════════
+//  SETUPS (profiles): several complete playlists on one device
+// ══════════════════════════════════════════════════
+// The ACTIVE setup's data lives in the normal keys (arenaDJ_songs, _layout, _eventNames, playback part
+// of _config), so the rest of the app never needs to know about setups. Every other setup is a snapshot
+// in arenaDJ_setup_<id>. Shared by all setups: teams, shortcuts, API key, UI scale, matchup.
+// arenaDJ_setups = {active:id, list:[{id,name}]}; absent = the one implicit setup (no UI until used).
+const SETUPS_KEY='arenaDJ_setups';
+const PLAYBACK_KEYS=['defaultDuration','fadeDuration','fadeInDuration','announceFadeDuration'];
+let setups=null;
+const snapKey=id=>'arenaDJ_setup_'+id;
+function pickPlayback(o){ const r={}; if(isObj(o)) PLAYBACK_KEYS.forEach(k=>{ if(typeof o[k]==='number'&&isFinite(o[k])) r[k]=o[k]; }); return r; }
+function setupName(id){ const x=setups&&setups.list.find(s=>s.id===id); return x?x.name:'Main'; }
+function multiSetups(){ return !!(setups&&setups.list.length>1); }
+function saveSetups(){ if(setups) LS.setItem(SETUPS_KEY,JSON.stringify(setups)); }
+function loadSetups(){
+  setups=lsGet(SETUPS_KEY,null,v=>isObj(v)&&typeof v.active==='string'&&Array.isArray(v.list)&&v.list.length>0
+    &&v.list.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string')&&v.list.some(x=>x.id===v.active));
+  if(!setups) return;
+  // A snapshot for the ACTIVE setup only exists if a switch was interrupted: it is the right data.
+  const snap=readSnapshot(setups.active);
+  if(snap){
+    LS.setItem('arenaDJ_songs',JSON.stringify(Array.isArray(snap.songs)?snap.songs:[]));
+    if(!(Array.isArray(snap.songs)&&snap.songs.length)) LS.setItem('arenaDJ_libraryEmptied','1'); // an empty setup stays empty
+    if(snap.layoutConfig) LS.setItem('arenaDJ_layout',JSON.stringify(snap.layoutConfig)); else LS.removeItem('arenaDJ_layout');
+    LS.setItem('arenaDJ_eventNames',JSON.stringify(isObj(snap.eventNames)?snap.eventNames:{}));
+    LS.setItem('arenaDJ_config',JSON.stringify({...lsGet('arenaDJ_config',{},isObj),...pickPlayback(snap.playback)}));
+    LS.removeItem(snapKey(setups.active));
+  }
+}
+function readSnapshot(id){ return lsGet(snapKey(id),null,isObj); }
+function writeSnapshot(id,snap){
+  const str=JSON.stringify(snap);
+  LS.setItem(snapKey(id),str);
+  if(LS.available&&LS.getItem(snapKey(id))!==str) throw new Error('Browser storage is full: delete or export a setup first');
+}
+function snapshotCurrent(){
+  return {songs:JSON.parse(JSON.stringify(songs)),layoutConfig:layoutConfig?JSON.parse(JSON.stringify(layoutConfig)):null,
+    eventNames:JSON.parse(JSON.stringify(eventNames)),playback:pickPlayback(globalConfig)};
+}
+function ensureSetups(){
+  if(!setups){ setups={active:'s_'+uid(),list:[{id:'',name:'Main'}]}; setups.list[0].id=setups.active; saveSetups(); }
+}
+// Load a snapshot into the live app (validated like an imported file, so a bad snapshot can't break it)
+function applySnapshot(snap){
+  const d=migrateImport({version:CURRENT_VERSION,songs:Array.isArray(snap.songs)?snap.songs:[],
+    layoutConfig:snap.layoutConfig||undefined,eventNames:isObj(snap.eventNames)?snap.eventNames:{},teams});
+  songs=d.songs; layoutConfig=d.layoutConfig||null; eventNames=d.eventNames||{};
+  globalConfig={...globalConfig,...pickPlayback(snap.playback)};
+  editingId=null;
+  [eventQueues,eventQueuePos,nextSong].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
+  save(); markLibraryEmptied();
+  loadConfigUI();buildKbdSettingsGrid();renderSongTable();buildEventButtons();refreshAllPeeks();renderSetupsUI();
+}
+// Stop music / leave Arrange before changing setup. Returns false if the user cancels.
+function readyToChangeSetup(){
+  if(currentEventId||isPaused){
+    if(!window.confirm('Music is playing. Stop it and change setup?')) return false;
+    masterStop();
+  }
+  if(arrangeMode) saveLayout();
+  closeAllDropdowns();
+  return true;
+}
+function switchSetup(id){
+  if(!setups||id===setups.active||!setups.list.some(x=>x.id===id)){renderSetupsUI();return;}
+  const snap=readSnapshot(id);
+  if(!snap){showToast('⚠ That setup could not be read',5000);renderSetupsUI();return;}
+  if(!readyToChangeSetup()){renderSetupsUI();return;}
+  try{ writeSnapshot(setups.active,snapshotCurrent()); }catch(e){ showToast('⚠ '+e.message,6000); renderSetupsUI(); return; }
+  setups.active=id; saveSetups();
+  applySnapshot(snap);
+  LS.removeItem(snapKey(id));
+  showToast('Setup: '+setupName(id));
+}
+function uniqueSetupName(name){
+  name=(name||'').trim().slice(0,60)||'Setup';
+  const taken=n=>setups&&setups.list.some(x=>x.name.toLowerCase()===n.toLowerCase());
+  if(!taken(name)) return name;
+  for(let i=2;;i++){ if(!taken(`${name} (${i})`)) return `${name} (${i})`; }
+}
+async function fetchDefaultLibrary(){
+  try{
+    const base=window.location.href.replace(/[^/]*$/,'');
+    const res=await fetch(base+'arena-dj-settings.json?_='+Date.now());
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    return Array.isArray(data.songs)?data.songs.map(s=>({...s,id:uid()})):[];
+  }catch(e){ console.warn('[Arena DJ] Could not load default library:',e); return null; }
+}
+// Add a new setup and switch to it
+function addSetupAndSwitch(name,snap){
+  ensureSetups();
+  writeSnapshot(setups.active,snapshotCurrent()); // may throw: nothing has changed yet
+  const id='s_'+uid();
+  setups.list.push({id,name:uniqueSetupName(name)}); setups.active=id; saveSetups();
+  applySnapshot(snap);
+  return id;
+}
+async function createSetup(){
+  const inp=document.getElementById('setup-new-name'); const name=(inp.value||'').trim();
+  if(!name){showToast('Give the new setup a name');inp.focus();return;}
+  if(setups&&setups.list.some(x=>x.name.toLowerCase()===name.toLowerCase())){showToast('A setup with that name already exists');return;}
+  const from=document.getElementById('setup-new-from').value;
+  if(!readyToChangeSetup()) return;
+  let snap;
+  if(from==='copy') snap=snapshotCurrent();
+  else if(from==='empty') snap={songs:[],layoutConfig:null,eventNames:{},playback:pickPlayback(globalConfig)};
+  else{
+    showToast('Fetching the built-in library…');
+    const lib=await fetchDefaultLibrary();
+    if(!lib){showToast('⚠ Could not load the built-in library — check network',5000);return;}
+    snap={songs:lib,layoutConfig:null,eventNames:{},playback:pickPlayback(globalConfig)};
+  }
+  try{ addSetupAndSwitch(name,snap); }catch(e){ showToast('⚠ '+e.message,6000); return; }
+  inp.value='';
+  showToast(`✓ Created and switched to "${setupName(setups.active)}"`+(from==='copy'?'. Use ⊞ Arrange on the Live page to hide buttons':''),5000);
+}
+function renameSetup(id,name){
+  ensureSetups();
+  const x=setups.list.find(s=>s.id===id); name=(name||'').trim().slice(0,60);
+  if(!x) return;
+  if(!name){showToast('Name cannot be empty');renderSetupsUI();return;}
+  if(setups.list.some(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase())){showToast('A setup with that name already exists');renderSetupsUI();return;}
+  x.name=name; saveSetups(); renderSetupsUI();
+}
+function deleteSetup(id){
+  if(!setups||id===setups.active) return;
+  const snap=readSnapshot(id); const n=snap&&Array.isArray(snap.songs)?snap.songs.length:0;
+  if(!window.confirm(`Delete setup "${setupName(id)}" and its ${n} song${n!==1?'s':''}?\n\nOther setups are not affected. Export it first if you might want it back.`)) return;
+  setups.list=setups.list.filter(x=>x.id!==id); saveSetups();
+  LS.removeItem(snapKey(id));
+  renderSetupsUI(); showToast('Setup deleted');
+}
+// Shared teams: add the file's teams; a file team with the same NAME as one here becomes that team.
+// Returns {fileTeamId: localTeamId} for re-tagging the file's songs.
+function mergeTeams(fileTeams){
+  const map={};
+  (fileTeams||[]).forEach(t=>{
+    const byId=teams.find(x=>x.id===t.id);
+    const byName=teams.find(x=>x.name.toLowerCase()===t.name.toLowerCase());
+    if(byId) map[t.id]=byId.id;
+    else if(byName) map[t.id]=byName.id;
+    else{ teams.push({id:t.id,name:t.name}); map[t.id]=t.id; }
+  });
+  return map;
+}
+function remapSongTeams(list,map){
+  (list||[]).forEach(s=>{ if(Array.isArray(s.teams)){ s.teams=[...new Set(s.teams.map(id=>map[id]||id))]; if(!s.teams.length) delete s.teams; } });
+}
+// Every stored (non-active) setup, for edits that must reach all of them (e.g. deleting a team)
+function forEachStoredSetup(fn){
+  if(!setups) return;
+  setups.list.forEach(x=>{
+    if(x.id===setups.active) return;
+    const snap=readSnapshot(x.id); if(!snap) return;
+    if(fn(snap)!==false){ try{ writeSnapshot(x.id,snap); }catch(e){ console.warn('[Arena DJ]',e); } }
+  });
+}
+// ── Bundle file: every setup in one file ──
+function isBundle(d){ return isObj(d)&&(d.kind==='arena-dj-setups'||Array.isArray(d.setups)); }
+function exportAllSetups(){
+  ensureSetups();
+  const list=setups.list.map(x=>{
+    const snap=x.id===setups.active?snapshotCurrent():readSnapshot(x.id);
+    if(!snap) return null;
+    return {name:x.name,songs:snap.songs||[],globalConfig:pickPlayback(snap.playback),layoutConfig:snap.layoutConfig||DEFAULT_LAYOUT,eventNames:snap.eventNames||{}};
+  }).filter(Boolean);
+  const bundle={kind:'arena-dj-setups',version:CURRENT_VERSION,activeSetup:setupName(setups.active),setups:list,kbdConfig,teams};
+  saveJsonFile(JSON.stringify(bundle,null,2),defaultExportName('all-setups'));
+}
+function migrateBundle(data){
+  const v=parseInt(data.version)||1;
+  if(v>CURRENT_VERSION) throw new Error(`File is from a newer Arena DJ (v${v}) — update the app first`);
+  if(!Array.isArray(data.setups)||!data.setups.length) throw new Error('No setups in this file');
+  const shared=migrateImport({version:v,teams:Array.isArray(data.teams)?data.teams:[],kbdConfig:data.kbdConfig});
+  const list=data.setups.filter(isObj).map(x=>{
+    const d=migrateImport({version:v,songs:Array.isArray(x.songs)?x.songs:[],layoutConfig:x.layoutConfig,eventNames:x.eventNames,globalConfig:x.globalConfig,teams:shared.teams});
+    return {name:typeof x.name==='string'&&x.name.trim()?x.name.trim():'Imported setup',
+      snap:{songs:d.songs,layoutConfig:d.layoutConfig||null,eventNames:d.eventNames||{},playback:pickPlayback(d.globalConfig)}};
+  });
+  return {teams:shared.teams,kbdConfig:shared.kbdConfig,list};
+}
+function importBundle(raw){
+  const b=migrateBundle(raw);
+  if(!window.confirm(`This file contains ${b.list.length} setup${b.list.length!==1?'s':''}: ${b.list.map(x=>'"'+x.name+'"').join(', ')}.\n\nAdd ${b.list.length!==1?'them':'it'} to this device? Your current setups are kept (same names get a number). Teams and keyboard shortcuts from the file are applied too.`)) return;
+  if(arrangeMode) saveLayout();
+  ensureSetups();
+  const map=mergeTeams(b.teams);
+  if(b.kbdConfig) kbdConfig={...kbdConfig,...b.kbdConfig};
+  try{
+    b.list.forEach(x=>{
+      remapSongTeams(x.snap.songs,map);
+      const id='s_'+uid();
+      writeSnapshot(id,x.snap);
+      setups.list.push({id,name:uniqueSetupName(x.name)});
+    });
+  }catch(e){ showToast('⚠ '+e.message,6000); }
+  saveSetups(); save();
+  renderMatchupBar();buildKbdSettingsGrid();buildKbdHintStrip();renderSetupsUI();renderSongTable();
+  showToast(`✓ Added ${b.list.length} setup${b.list.length!==1?'s':''}. Pick one with Setup ▾ on the Live page`,5000);
+}
+function importAsNewSetup(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      let data=JSON.parse(ev.target.result);
+      if(isBundle(data)){ importBundle(data); return; }
+      data=migrateImport(data);
+      if(!readyToChangeSetup()) return;
+      const name=(typeof data.setupName==='string'&&data.setupName.trim())||file.name.replace(/\.json$/i,'').replace(/^arena-dj-/,'').replace(/-\d{4}-\d{2}-\d{2}$/,'')||'Imported setup';
+      const map=data.teams?mergeTeams(data.teams):{};
+      remapSongTeams(data.songs,map);
+      const snap={songs:data.songs||[],layoutConfig:data.layoutConfig||null,eventNames:data.eventNames||{},playback:pickPlayback({...globalConfig,...(data.globalConfig||{})})};
+      addSetupAndSwitch(name,snap);
+      save();renderMatchupBar();
+      showToast(`✓ Imported as setup "${setupName(setups.active)}"`,4500);
+    }catch(err){console.error(err);showToast('⚠ Import failed — '+(err.message||'invalid file'),5000);}
+  };
+  r.readAsText(file);e.target.value='';
+}
+// ── UI ──
+function openSetupsModal(){ ensureSetups(); renderSetupsUI(); document.getElementById('setups-modal').classList.add('open'); }
+function closeSetupsModal(){ document.getElementById('setups-modal').classList.remove('open'); }
+function renderSetupsUI(){
+  // Live page selector (only with 2+ setups)
+  const sel=document.getElementById('setup-select');
+  if(sel&&setups) sel.innerHTML=setups.list.map(x=>`<option value="${x.id}"${x.id===setups.active?' selected':''}>${esc(x.name)}</option>`).join('');
+  renderMatchupBar();
+  const hint=document.getElementById('setups-card-hint');
+  if(hint) hint.textContent=multiSetups()?`In use: ${setupName(setups.active)}`:'Different playlists per series';
+  const el=document.getElementById('setups-list');if(!el||!setups)return;
+  el.innerHTML=setups.list.map(x=>{
+    const active=x.id===setups.active;
+    const snap=active?{songs,layoutConfig}:(readSnapshot(x.id)||{songs:[]});
+    const nSongs=Array.isArray(snap.songs)?snap.songs.length:0;
+    const ly=sanitizeLayout(snap.layoutConfig)||DEFAULT_LAYOUT;
+    const nBtns=new Set(ly.flatMap(r=>r.cells.filter(Boolean))).size;
+    return `<div class="setup-row${active?' active':''}">
+      <input type="text" value="${esc(x.name)}" maxlength="60" onchange="renameSetup('${x.id}',this.value)" aria-label="Setup name">
+      <span class="team-row-count">${nSongs} song${nSongs!==1?'s':''} · ${nBtns} button${nBtns!==1?'s':''}</span>
+      ${active?'<span class="setup-inuse">In use</span>':`<button class="btn btn-primary btn-sm" onclick="switchSetup('${x.id}')">Use</button>`}
+      <button class="btn btn-secondary btn-sm" onclick="exportSetup('${x.id}')" title="Export this setup to a file">↓</button>
+      ${active?'<span style="width:34px"></span>':`<button class="btn btn-danger btn-sm" onclick="deleteSetup('${x.id}')" title="Delete setup">✕</button>`}
+    </div>`;
+  }).join('');
 }
 
 // ══════════════════════════════════════════════════
@@ -3888,7 +4400,7 @@ window.addEventListener('error',e=>{ if(!window._arenaInitDone) showFatalError('
         '<div style="color:var(--text-muted);font-family:var(--font-ui);font-size:13px;padding:32px;text-align:center">Loading default songs…</div>';
       await loadDefaultSongs();
     }
-    renderMatchupBar();buildKbdSettingsGrid();buildKbdHintStrip();renderSongTable();buildEventButtons();refreshAllPeeks();
+    renderSetupsUI();buildKbdSettingsGrid();buildKbdHintStrip();renderSongTable();buildEventButtons();refreshAllPeeks();
     window._arenaInitDone=true;
   }catch(err){
     showFatalError('init',err);
@@ -4672,7 +5184,9 @@ function renderMatchupBar(){
   const bar=document.getElementById('matchup-bar');if(!bar)return;
   // Drop references to deleted teams
   ['home','away'].forEach(side=>{ if(matchup[side]&&!teamById(matchup[side])) matchup[side]=null; });
-  bar.style.display=teams.length?'':'none';
+  bar.style.display=(teams.length||multiSetups())?'':'none';
+  const grp=document.getElementById('matchup-group'); if(grp) grp.style.display=teams.length?'':'none';
+  const pick=document.getElementById('setup-pick'); if(pick) pick.style.display=multiSetups()?'':'none';
   const opts=sel=>`<option value="">— none —</option>`+teams.map(t=>`<option value="${t.id}"${t.id===sel?' selected':''}>${esc(t.name)}</option>`).join('');
   const h=document.getElementById('matchup-home'),a=document.getElementById('matchup-away');
   if(h)h.innerHTML=opts(matchup.home); if(a)a.innerHTML=opts(matchup.away);
@@ -4718,10 +5232,12 @@ function renameTeam(id,name){
 }
 function deleteTeam(id){
   const t=teamById(id);if(!t)return;
-  const n=songs.filter(s=>isTeamTagged(s)&&s.teams.includes(id)).length;
+  let n=songs.filter(s=>isTeamTagged(s)&&s.teams.includes(id)).length;
+  forEachStoredSetup(snap=>{ n+=(snap.songs||[]).filter(s=>Array.isArray(s.teams)&&s.teams.includes(id)).length; return false; });
   if(!window.confirm(`Delete team "${t.name}"?`+(n?`\n\n${n} song${n!==1?'s are':' is'} tagged with this team. The songs stay in your library, just without this tag.`:'')))return;
   teams=teams.filter(x=>x.id!==id);
   songs.forEach(s=>{ if(isTeamTagged(s)){ s.teams=s.teams.filter(x=>x!==id); if(!s.teams.length) delete s.teams; } });
+  forEachStoredSetup(snap=>{ let hit=false; (snap.songs||[]).forEach(s=>{ if(Array.isArray(s.teams)&&s.teams.includes(id)){ hit=true; s.teams=s.teams.filter(x=>x!==id); if(!s.teams.length) delete s.teams; } }); return hit; });
   if(matchup.home===id)matchup.home=null; if(matchup.away===id)matchup.away=null;
   if(!matchup.home&&!matchup.away)matchup.ts=0;
   save();saveMatchup();renderTeamsList();onMatchupChanged();renderSongTable();

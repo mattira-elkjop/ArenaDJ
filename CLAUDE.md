@@ -20,7 +20,7 @@ Arena DJ is a free, browser-based music controller for ice hockey arenas. Volunt
 | `index.html` | **The whole app**: HTML + CSS + JS in one file (~4,700 lines). No build step, no framework, no dependencies besides the YouTube IFrame API and Google Fonts. |
 | `sw.js` | Service worker, network-first (cache name `arena-dj-v4`). Bump the cache name only if caching behaviour changes. |
 | `manifest.json`, icons, screenshots | PWA install metadata (relative paths). |
-| `arena-dj-settings.json` | Default song library (v7 format, 154 songs). Fetched on first launch (empty library) and by "Reset to Default". |
+| `arena-dj-settings.json` | Default song library (v7 format, 154 songs). Fetched on first launch (empty library), by "Reset to Default" and by "new setup from the built-in library". |
 | `teams/<id>.json` + logo | Club branding for `?team=<id>`. The id is the file name and is **case-sensitive** (`?team=Example`, `?team=malaxif`, `?team=vaasansport`). |
 | `README.md`, `LICENSE` | Public-facing docs. |
 | `tools/smoke_test.py` | Headless browser smoke test (see Testing). |
@@ -33,7 +33,7 @@ Order in the file: `<style>` → app HTML (`#app`: nav, now-playing bar, pages) 
 - `songs`: array of `{id, title, videoId, event, startAt, duration, teams?}`. One entry per (song × event); the same video can appear under several events. `duration: 0` means "use the default". Warm-up songs always play in full (`stripWarmupTiming`).
 - `globalConfig`: `{defaultDuration, fadeDuration, fadeInDuration, announceFadeDuration, uiScale:'auto'|number}`.
 - `kbdConfig`: event id or action id → key combo string (`serializeKey`, e.g. `"Ctrl+Shift+ArrowRight"`).
-- `layoutConfig`: desktop button grid, `[{cols:1-4, size:'S'|'M'|'L'|'XL', cells:[eventId|null]}]`. `null` = `DEFAULT_LAYOUT`.
+- `layoutConfig`: desktop button grid, `[{cols:1-4, size:'S'|'M'|'L'|'XL', cells:[eventId|null]}]`. `null` = `DEFAULT_LAYOUT`. **An event in no cell is a hidden button** (`hiddenEventIds()`, `isEventHidden()`): not rendered (desktop or phone), its shortcut doesn't fire, its songs stay. `sanitizeLayout()` (load + import) turns unknown/duplicate ids into empty cells. Arrange mutators must use `editableLayout()` (never mutate `DEFAULT_LAYOUT`).
 - `eventNames`: `{eventId: {label, sub}}`, user renames of buttons.
 - `teams`: `[{id, name}]`. Ids look like `t_<uid>`, are stable and are never shown in the UI.
 - `matchup`: `{home, away, ts}`, tonight's teams (see below).
@@ -43,12 +43,14 @@ Order in the file: `<style>` → app HTML (`#app`: nav, now-playing bar, pages) 
 `match_intro, warmup (fullPlay), intermission, final, goal_home, goal_away, pp_home, box_home, timeout, hit, maintenance`. Colours per event come from `getPillColor` / `.evt-*` classes. **The coloured top bar on each button must stay the event colour, not the team colour** (owner's explicit request).
 
 ### Storage
-localStorage keys, all accessed through the `LS` shim (it survives Safari private mode / blocked storage) and read with `lsGet()` (validated per key, so one corrupt key falls back to its default instead of breaking everything): `arenaDJ_songs, _config, _kbd, _layout, _eventNames, _teams, _matchup, _ytApiKey, _adsDismissed, _libraryEmptied`.
+localStorage keys, all accessed through the `LS` shim (it survives Safari private mode / blocked storage) and read with `lsGet()` (validated per key, so one corrupt key falls back to its default instead of breaking everything): `arenaDJ_songs, _config, _kbd, _layout, _eventNames, _teams, _matchup, _ytApiKey, _adsDismissed, _libraryEmptied, _setups, _setup_<id>`.
+
+**Setups (profiles), v9:** `arenaDJ_setups = {active, list:[{id,name}]}` (absent = one implicit setup, no UI). The **active** setup's data always lives in the normal keys, so nothing else in the app knows about setups. Every other setup is a snapshot `arenaDJ_setup_<id> = {songs, layoutConfig, eventNames, playback:{PLAYBACK_KEYS}}`. Per setup: songs, layout/hidden buttons, event names, the 4 playback timings. Shared: teams, kbdConfig, API key, uiScale, matchup. `switchSetup()` writes the outgoing snapshot (verified, throws if storage is full), flips `active`, applies the incoming one via `applySnapshot()` (runs it through `migrateImport` so bad data can't break the app), then deletes the incoming snapshot. If a snapshot exists for the *active* id at load, a switch was interrupted and `loadSetups()` restores from it. Edits that must reach every setup (deleting a team) use `forEachStoredSetup()`. The Live page `Setup ▾` lives in the matchup bar and shows only with 2+ setups.
 
 **Empty library vs first launch:** init fetches the default library when `songs` is empty *unless* `arenaDJ_libraryEmptied` is `'1'`. That flag is set only by deliberate emptying (✕ Clear Library, deleting the last song, importing a file with zero songs) via `markLibraryEmptied()`, and removed by `save()` whenever songs exist and by Reset to Default. A failed first-launch fetch doesn't set it, so it retries next time. Reset to Default keeps the user's `globalConfig` (`loadDefaultSongs(true)`); the file's playback defaults apply on first launch only.
 
 ### Settings file (export/import)
-Exported JSON: `{songs, globalConfig, kbdConfig, layoutConfig, eventNames, teams, version}`. **`CURRENT_VERSION = 8`.** Import runs `migrateImport()`: an ordered `MIGRATIONS` table (keyed by the *old* version) plus structural validation (drops malformed songs, unknown event ids, invalid layouts and dangling team tags; rejects files from a newer version with a clear message). The matchup is deliberately not exported.
+Exported JSON (one setup = one file): `{songs, globalConfig, kbdConfig, layoutConfig, eventNames, teams, version, setupName?}`. "Export all" writes a bundle `{kind:'arena-dj-setups', version, activeSetup, setups:[{name, songs, globalConfig, layoutConfig, eventNames}], kbdConfig, teams}` (`isBundle`, `migrateBundle`, `importBundle`: adds setups, never replaces). Importing merges teams (`mergeTeams`: same id or same name = same team; song tags remapped) instead of replacing them, because other setups' songs reference team ids. **`CURRENT_VERSION = 9`** (v8→v9 is a no-op step; old apps reject v9 files with the clear "newer version" message). Import runs `migrateImport()`: an ordered `MIGRATIONS` table (keyed by the *old* version) plus structural validation (drops malformed songs, unknown event ids, invalid layouts and dangling team tags; rejects files from a newer version with a clear message). The matchup is deliberately not exported.
 
 Export uses the native "Save as" picker (`showSaveFilePicker`, Chrome/Edge desktop) with a dated default name, falling back to an in-app file-name dialog plus a normal download.
 
@@ -107,7 +109,7 @@ pip install playwright && python -m playwright install chromium   # once
 python3 tools/smoke_test.py            # checks index.html in the repo root
 ```
 In Claude Code cloud sessions, the pip Playwright version may not match the preinstalled browser. Skip `playwright install` and run `CHROMIUM_PATH=/opt/pw-browsers/chromium python3 tools/smoke_test.py` instead.
-`tools/smoke_test.py` stubs the YouTube API, loads the page from a fake origin, seeds the default library, and checks: init completes with no page errors, 11 buttons render on desktop, phone-portrait and phone-landscape without horizontal overflow, the shortcut guard holds while typing in the dropdown search, `arena-dj-settings.json` plus a v2 file and an unversioned legacy file import cleanly, and Clear Library / Reset to Default keep settings and survive a reload. Extend it when adding features.
+`tools/smoke_test.py` stubs the YouTube API, loads the page from a fake origin, seeds the default library, and checks: init completes with no page errors, 11 buttons render on desktop, phone-portrait and phone-landscape without horizontal overflow, the shortcut guard holds while typing in the dropdown search, `arena-dj-settings.json` plus a v2 file and an unversioned legacy file import cleanly, Clear Library / Reset to Default keep settings and survive a reload, hidden buttons (tray, reload, phone, shortcuts), and setups (create/switch/reload, per-setup timings and buttons, shared teams, export-all/bundle import, import as new setup, interrupted-switch repair). Extend it when adding features.
 
 Useful in-page hooks for ad-hoc tests (run inside `page.evaluate`): `poolFor`, `setMatchup`, `migrateImport`, `exportPayload`, `toggleUpNextDropdown`, `buildEventButtons`, `playSong` (stub `player` first). Also run `node --check` on the extracted script to catch syntax errors. `let`/`const` globals are reachable only via `page.evaluate`, not as `window.x`.
 
@@ -127,4 +129,4 @@ git push origin HEAD:main
 
 ## History in brief
 
-Built April–December 2026: core player and shuffle queues → PWA/mobile → keyboard shortcuts → add-song modal with YouTube search → team branding → arrange-mode layout → event renaming → robustness pass (startup banner, storage guards, migration table, YouTube error handling, confirm dialogs, consolidated mobile CSS) → pre-roll ad compensation → auto UI scale → team goal songs and matchup with 6 h expiry (v8) → named exports → dropdown search → dropdown contrast. See `git log` for details.
+Built April–December 2026: core player and shuffle queues → PWA/mobile → keyboard shortcuts → add-song modal with YouTube search → team branding → arrange-mode layout → event renaming → robustness pass (startup banner, storage guards, migration table, YouTube error handling, confirm dialogs, consolidated mobile CSS) → pre-roll ad compensation → auto UI scale → team goal songs and matchup with 6 h expiry (v8) → named exports → dropdown search → dropdown contrast → Clear Library + empty-library hint → hide buttons / insert rows in Arrange → setups (v9). See `git log` for details.

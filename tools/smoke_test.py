@@ -12,6 +12,9 @@ What it checks:
     a v2 file (pp_away -> box_home) and a file with no version
   * Clear Library empties the songs, keeps other settings, shows the Live-page hint, stays empty after a reload,
     works on a phone, and Reset to Default brings the defaults back
+  * hidden buttons (Arrange > Hide): gone from Live page and shortcuts, back from the Hidden tray, survive reload
+  * setups: create/switch/reload keep songs, hidden buttons and timings per setup; teams are shared;
+    export-all + import-bundle round trip; import-as-new-setup; an interrupted switch repairs itself
 Exit code 0 = all passed.
 """
 import json, os, re, sys, tempfile
@@ -126,6 +129,70 @@ with sync_playwright() as p:
     pg.evaluate("()=>{songs=songs.slice(0,1);save();}")
     pg.evaluate("()=>deleteSong(songs[0].id)"); pg.reload(); pg.wait_for_timeout(700)
     check("deleting the last song keeps the library empty after reload", pg.evaluate("songs.length") == 0 and not errs)
+    pg.close()
+
+    # 6. Hidden buttons
+    pg, errs = open_page(b, 1440, 900)
+    pg.click("#arrange-toggle-btn"); pg.wait_for_timeout(150)
+    for eid in ["match_intro", "warmup", "final", "pp_home", "box_home", "timeout", "hit", "maintenance"]:
+        pg.click(f"#evtbtn-{eid} .arrange-hide")
+    tray = pg.evaluate("document.querySelectorAll('#layout-hidden-tray .lht-ghost').length")
+    pg.click(".lht-ghost[data-eid=timeout]")  # click puts it back
+    pg.click("button:has-text('DONE')"); pg.reload(); pg.wait_for_timeout(700)
+    vis = pg.evaluate("[...document.querySelectorAll('.event-btn')].map(b=>b.dataset.eid).sort()")
+    pg.evaluate("()=>{window.__f=[];handleMidClick=id=>window.__f.push(id);}")
+    pg.keyboard.press(pg.evaluate("kbdConfig.warmup")); pg.keyboard.press(pg.evaluate("kbdConfig.goal_home"))
+    check(f"hide buttons: tray showed {tray}, {len(vis)} visible after reload, hidden shortcut ignored",
+          tray == 8 and vis == sorted(["intermission", "goal_home", "goal_away", "timeout"]) and pg.evaluate("window.__f") == ["goal_home"] and not errs)
+    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(300)
+    check("hide buttons: phone shows the same 4 buttons, no overflow",
+          pg.evaluate("document.querySelectorAll('.event-btn').length") == 4 and not pg.evaluate("document.documentElement.scrollWidth>innerWidth"))
+    pg.close()
+
+    # 7. Setups
+    pg, errs = open_page(b, 1440, 900)
+    S = lambda: pg.evaluate("""()=>({n:songs.length, btns:document.querySelectorAll('.event-btn').length, dur:globalConfig.defaultDuration,
+        name:setups?setupName(setups.active):null, count:setups?setups.list.length:0, teams:teams.length,
+        picker:getComputedStyle(document.getElementById('setup-pick')).display!=='none'})""")
+    pg.evaluate("()=>{teams=[{id:'t_a',name:'Team A'}];songs.find(s=>s.event==='goal_home').teams=['t_a'];globalConfig.defaultDuration=60;save();}")
+    pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
+    pg.evaluate("()=>openSetupsModal()")
+    pg.fill("#setup-new-name", "Junior"); pg.select_option("#setup-new-from", "copy"); pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{['match_intro','warmup','final','pp_home','box_home','timeout','hit','maintenance'].forEach(layoutHideEvent);saveLayout();globalConfig.defaultDuration=30;save();}")
+    j = S()
+    pg.evaluate("()=>switchSetup(setups.list[0].id)"); m = S()
+    check(f"setups: Junior {j['btns']} buttons/{j['dur']}s, Main {m['btns']} buttons/{m['dur']}s, picker shown",
+          j["btns"] == 3 and j["dur"] == 30 and m["btns"] == 11 and m["dur"] == 60 and m["name"] == "Main" and m["picker"] and m["n"] == len(library["songs"]))
+    pg.evaluate("()=>{closeSetupsModal();switchPage('live');}")
+    pg.select_option("#setup-select", label="Junior"); pg.wait_for_timeout(200)
+    pg.reload(); pg.wait_for_timeout(700); r = S()
+    check("setups: active setup and its hidden buttons survive reload; teams shared", r["name"] == "Junior" and r["btns"] == 3 and r["teams"] == 1 and r["dur"] == 30)
+    pg.evaluate("()=>openSetupsModal()"); pg.fill("#setup-new-name", "Blank"); pg.select_option("#setup-new-from", "empty")
+    pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(700); r = S()
+    check("setups: an empty setup stays empty after reload", r["name"] == "Blank" and r["n"] == 0 and r["count"] == 3)
+    # export all -> wipe -> import bundle
+    pg.evaluate("()=>{window.__out=null;saveJsonFile=(j,n)=>{window.__out={j,n};};exportAllSetups();}")
+    out = pg.evaluate("window.__out"); bundle_path = os.path.join(tmp, out["n"]); open(bundle_path, "w").write(out["j"])
+    pg.evaluate("()=>{exportSetup(setups.list.find(x=>x.name==='Junior').id);}")
+    out1 = pg.evaluate("window.__out"); single_path = os.path.join(tmp, "junior-export.json"); open(single_path, "w").write(out1["j"])
+    pg.evaluate("()=>{localStorage.clear();}"); pg.reload(); pg.wait_for_timeout(700)
+    pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
+    pg.set_input_files('.io-bar input[type=file]', bundle_path); pg.wait_for_timeout(400)
+    names = pg.evaluate("setups.list.map(x=>x.name)")
+    pg.evaluate("()=>switchSetup(setups.list.find(x=>x.name==='Junior').id)"); r = S()
+    tagged = pg.evaluate("songs.filter(s=>(s.teams||[]).includes('t_a')).length")
+    check(f"setups: bundle import adds {names}, Junior keeps 3 buttons, 30 s, team tag", names == ["Main", "Main (2)", "Junior", "Blank"] and r["btns"] == 3 and r["dur"] == 30 and tagged == 1)
+    pg.evaluate("()=>openSetupsModal()")
+    pg.set_input_files('#setups-modal input[type=file]', single_path); pg.wait_for_timeout(400); r = S()
+    check(f"setups: import as new setup -> '{r['name']}'", r["name"] == "Junior (2)" and r["btns"] == 3 and json.loads(out1["j"])["version"] == 9)
+    # interrupted switch: a snapshot for the active setup wins on load
+    pg.evaluate("()=>{LS.setItem('arenaDJ_setup_'+setups.active, JSON.stringify({songs:[{id:'x1',title:'Healed',videoId:'abcdefghijk',event:'intermission',startAt:0,duration:0}],layoutConfig:null,eventNames:{},playback:{}}));}")
+    pg.reload(); pg.wait_for_timeout(700)
+    check("setups: interrupted switch repairs itself on reload", pg.evaluate("songs.length===1&&songs[0].title==='Healed'&&!LS.getItem('arenaDJ_setup_'+setups.active)"))
+    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(300)
+    check("setups: phone with Setup + matchup bar has no overflow", not pg.evaluate("document.documentElement.scrollWidth>innerWidth"))
+    check("setups: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
     pg.close()
     b.close()
 
