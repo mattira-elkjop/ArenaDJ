@@ -10,6 +10,8 @@ What it checks:
   * typing in the Up Next search box never triggers a keyboard shortcut
   * legacy settings files import: the bundled arena-dj-settings.json (v7),
     a v2 file (pp_away -> box_home) and a file with no version
+  * Clear Library empties the songs, keeps other settings, stays empty after a reload,
+    works on a phone, and Reset to Default brings the defaults back
 Exit code 0 = all passed.
 """
 import json, os, re, sys, tempfile
@@ -46,7 +48,8 @@ def open_page(browser, w, h):
     return pg, errs
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    # CHROMIUM_PATH: use an already-installed Chromium (e.g. when the pip playwright version has no matching browser)
+    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
 
     # 1. Init + layout on three viewports
     for name, (w, h) in {"desktop": (1440, 900), "phone portrait": (390, 844), "phone landscape": (844, 390)}.items():
@@ -90,6 +93,38 @@ with sync_playwright() as p:
         if label == "v2 file": ok = ok and r["events"] == ["box_home"]
         check(f"import {label}: {r['n']} songs ({r['toast'].strip()})", ok)
     check("no page errors during imports", not errs)
+    pg.close()
+
+    # 4. Clear Library: start from zero, keep other settings, survive a reload
+    for name, (w, h) in {"desktop": (1440, 900), "phone portrait": (390, 844)}.items():
+        pg, errs = open_page(b, w, h)
+        pg.evaluate("""()=>{globalConfig.defaultDuration=42;teams=[{id:'t_x',name:'Test IF'}];
+            eventNames={goal_home:{label:'MAALI',sub:''}};kbdConfig.goal_home='q';save();}""")
+        pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
+        pg.click("button:has-text('Clear Library')"); pg.wait_for_timeout(200)
+        def state():
+            return pg.evaluate("""()=>({n:songs.length, dur:globalConfig.defaultDuration, teams:teams.length,
+                name:(eventNames.goal_home||{}).label, key:kbdConfig.goal_home,
+                buttons:document.querySelectorAll('.event-btn').length,
+                overflow:document.documentElement.scrollWidth>innerWidth})""")
+        r = state()
+        kept = lambda r: r["dur"] == 42 and r["teams"] == 1 and r["name"] == "MAALI" and r["key"] == "q"
+        check(f"{name}: Clear Library empties songs and keeps settings", r["n"] == 0 and kept(r) and r["buttons"] == 11 and not r["overflow"])
+        pg.reload(); pg.wait_for_timeout(700); r = state()
+        check(f"{name}: library stays empty after reload (defaults not refilled)", r["n"] == 0 and kept(r) and r["buttons"] == 11)
+        pg.evaluate("()=>document.querySelector('.nav-tab[data-page=settings]').click()")
+        pg.click("button:has-text('Reset to Default')"); pg.wait_for_timeout(500)
+        pg.reload(); pg.wait_for_timeout(700); r = state()
+        check(f"{name}: Reset to Default restores {r['n']} songs and keeps settings", r["n"] == len(library["songs"]) and kept(r))
+        check(f"{name}: no page errors in clear/reset flow", not errs)
+        if errs: print("   page errors:", errs[:3])
+        pg.close()
+
+    # 5. Deleting the last song by hand also sticks across a reload
+    pg, errs = open_page(b, 1440, 900)
+    pg.evaluate("()=>{songs=songs.slice(0,1);save();}")
+    pg.evaluate("()=>deleteSong(songs[0].id)"); pg.reload(); pg.wait_for_timeout(700)
+    check("deleting the last song keeps the library empty after reload", pg.evaluate("songs.length") == 0 and not errs)
     pg.close()
     b.close()
 

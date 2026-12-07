@@ -87,7 +87,9 @@ On Android: open the site in Chrome, tap the three-dot menu → **Install app**.
 
 ### Updating the default song library
 
-Edit `arena-dj-settings.json` in the repo root and commit. No changes to `index.html` needed. Users who click **↺ Reset to Default** in Settings will get the updated library fetched fresh from the repo.
+Edit `arena-dj-settings.json` in the repo root and commit. No changes to `index.html` needed. Users who click **↺ Reset to Default** in Settings will get the updated library fetched fresh from the repo (their playback settings are kept).
+
+To start a playlist from scratch, click **✕ Clear Library** in Settings: all songs are removed, every other setting is kept, and the default library is not reloaded automatically afterwards.
 
 ---
 

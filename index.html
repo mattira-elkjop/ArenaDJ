@@ -1442,6 +1442,7 @@ input[type=number]{width:84px}
       <span class="io-bar-label">Backup &amp; Restore</span>
       <button class="btn btn-secondary" onclick="exportSettings()">↓ Export</button>
       <label class="btn btn-secondary" style="cursor:pointer">↑ Import<input type="file" accept=".json" onchange="importSettings(event)" style="display:none"></label>
+      <button class="btn btn-danger" onclick="clearSongLibrary()" title="Remove all songs and start an empty library. Other settings are kept.">✕ Clear Library</button>
       <button class="btn btn-danger" onclick="resetToDefaultSongs()" title="Wipe current library and reload defaults from repo">↺ Reset to Default</button>
     </div>
   </div>
@@ -1573,6 +1574,7 @@ input[type=number]{width:84px}
     <div class="help-section">
       <div class="help-h2">Import &amp; Export</div>
       <p>Use <strong>Export .JSON</strong> to save a full backup of your songs, settings, and shortcuts. Use <strong>Import .JSON</strong> to restore on the same or a different device. Files from older versions are migrated automatically.</p>
+      <p>To build your own playlist from zero, use <strong>✕ Clear Library</strong>. It removes every song but keeps your playback settings, shortcuts, button layout and names, and teams. The library then stays empty until you add songs. <strong>↺ Reset to Default</strong> brings back the built-in library at any time.</p>
       <div class="help-tip"><strong>Tip:</strong> Export a backup before making large changes to your library.</div>
     </div>
 
@@ -2087,6 +2089,7 @@ function save(){
   LS.setItem('arenaDJ_config', JSON.stringify(globalConfig));
   LS.setItem('arenaDJ_kbd',    JSON.stringify(kbdConfig));
   LS.setItem('arenaDJ_teams',  JSON.stringify(teams));
+  if(songs.length) LS.removeItem('arenaDJ_libraryEmptied'); // see markLibraryEmptied
 }
 function saveMatchup(){ LS.setItem('arenaDJ_matchup', JSON.stringify(matchup)); }
 // Read one localStorage key safely: a corrupted value falls back to its default
@@ -3396,7 +3399,7 @@ function deleteSong(id){
   if(s){delete eventQueues[s.event];delete eventQueuePos[s.event];}
   songs=songs.filter(x=>x.id!==id);
   if(editingId===id)editingId=null;
-  save();renderSongTable();buildEventButtons();refreshAllPeeks();
+  save();markLibraryEmptied();renderSongTable();buildEventButtons();refreshAllPeeks();
 }
 function startEdit(id){
   editingId=id;renderSongTable();
@@ -3607,6 +3610,31 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 // ══════════════════════════════════════════════════
 //  IMPORT / EXPORT
 // ══════════════════════════════════════════════════
+// Set when the user deliberately empties the library (Clear Library, deleting the last song,
+// importing a file with no songs). Without it, init would refill an empty library with the
+// defaults on the next reload. Not set by a failed first-launch fetch, so that case still retries.
+const LIBRARY_EMPTIED_KEY='arenaDJ_libraryEmptied';
+function markLibraryEmptied(){ if(songs.length===0) LS.setItem(LIBRARY_EMPTIED_KEY,'1'); }
+function clearSongLibrary(){
+  if(!songs.length){showToast('The library is already empty');return;}
+  const confirmed = window.confirm(
+    'Clear the song library and start from zero?\n\n' +
+    'This will DELETE all ' + songs.length + ' song(s).\n\n' +
+    'Kept: playback settings, keyboard shortcuts, button layout and names, teams, API key.\n\n' +
+    'Tip: Export a backup first if you might want these songs back. ' +
+    '"Reset to Default" restores the built-in library at any time.'
+  );
+  if(!confirmed) return;
+  if(currentEventId||isPaused) masterStop();
+  songs = [];
+  editingId = null;
+  Object.keys(eventQueues).forEach(k=>delete eventQueues[k]);
+  Object.keys(eventQueuePos).forEach(k=>delete eventQueuePos[k]);
+  Object.keys(nextSong).forEach(k=>delete nextSong[k]);
+  save(); markLibraryEmptied();
+  renderSongTable();buildEventButtons();refreshAllPeeks();
+  showToast('✓ Library cleared. Add songs with + Add Song');
+}
 async function resetToDefaultSongs(){
   const confirmed = window.confirm(
     'Reset song library to defaults?\n\n' +
@@ -3621,8 +3649,9 @@ async function resetToDefaultSongs(){
   Object.keys(eventQueuePos).forEach(k=>delete eventQueuePos[k]);
   Object.keys(nextSong).forEach(k=>delete nextSong[k]);
   showToast('Fetching default songs…');
-  const ok = await loadDefaultSongs();
+  const ok = await loadDefaultSongs(true);
   if(!ok) return; // fetch failed — toast already shown
+  LS.removeItem(LIBRARY_EMPTIED_KEY);
   EVENT_DEFS.forEach(def=>{delete eventQueues[def.id];delete eventQueuePos[def.id];});
   renderSongTable();buildEventButtons();refreshAllPeeks();
   showToast('✓ Song library reset to defaults (' + songs.length + ' songs)');
@@ -3696,7 +3725,7 @@ function importSettings(e){
       saveMatchup();renderMatchupBar();
       EVENT_DEFS.forEach(def=>{if(!(def.id in kbdConfig))kbdConfig[def.id]=def.defaultKey;});
       EVENT_DEFS.forEach(def=>{delete eventQueues[def.id];delete eventQueuePos[def.id];});
-      save();loadConfigUI();buildKbdSettingsGrid();renderSongTable();buildEventButtons();refreshAllPeeks();
+      save();if(data.songs)markLibraryEmptied();loadConfigUI();buildKbdSettingsGrid();renderSongTable();buildEventButtons();refreshAllPeeks();
       showToast('✓ Imported'+(orig<CURRENT_VERSION?` (migrated from v${orig})`:''));
     }catch(err){console.error(err);showToast('⚠ Import failed — '+(err.message||'invalid file'),5000);}
   };
@@ -3784,9 +3813,9 @@ function showToast(msg,ms=3200){const t=document.getElementById('toast');t.textC
 // ══════════════════════════════════════════════════
 //  DEFAULT SONG LIBRARY
 // ══════════════════════════════════════════════════
-async function loadDefaultSongs(){
+async function loadDefaultSongs(keepConfig=false){
   // Fetch the default settings file from the repo root.
-  // This runs only on first launch (empty library) or on Reset to Default.
+  // This runs only on first launch (empty library, unless the user emptied it on purpose) or on Reset to Default.
   try {
     const base = window.location.href.replace(/[^/]*$/, '');
     const res = await fetch(base + 'arena-dj-settings.json?_=' + Date.now());
@@ -3795,8 +3824,8 @@ async function loadDefaultSongs(){
     if (Array.isArray(data.songs)) {
       data.songs.forEach(s => songs.push({ id: uid(), ...s }));
     }
-    // Also load default globalConfig from file if not already customised
-    if (data.globalConfig) {
+    // Playback defaults from the file apply on first launch only; Reset to Default keeps the user's own
+    if (data.globalConfig && !keepConfig) {
       globalConfig = { ...globalConfig, ...data.globalConfig };
       loadConfigUI();
     }
@@ -3831,7 +3860,7 @@ window.addEventListener('error',e=>{ if(!window._arenaInitDone) showFatalError('
 (async function init(){
   try{
     load();applyUiScale();checkWarning();checkAdsNotice();loadConfigUI();updateApiKeyHint();
-    if(songs.length === 0){
+    if(songs.length === 0 && LS.getItem(LIBRARY_EMPTIED_KEY)!=='1'){
       document.getElementById('events-layout').innerHTML =
         '<div style="color:var(--text-muted);font-family:var(--font-ui);font-size:13px;padding:32px;text-align:center">Loading default songs…</div>';
       await loadDefaultSongs();

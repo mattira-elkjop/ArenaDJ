@@ -43,7 +43,9 @@ Order in the file: `<style>` → app HTML (`#app`: nav, now-playing bar, pages) 
 `match_intro, warmup (fullPlay), intermission, final, goal_home, goal_away, pp_home, box_home, timeout, hit, maintenance`. Colours per event come from `getPillColor` / `.evt-*` classes. **The coloured top bar on each button must stay the event colour, not the team colour** (owner's explicit request).
 
 ### Storage
-localStorage keys, all accessed through the `LS` shim (it survives Safari private mode / blocked storage) and read with `lsGet()` (validated per key, so one corrupt key falls back to its default instead of breaking everything): `arenaDJ_songs, _config, _kbd, _layout, _eventNames, _teams, _matchup, _ytApiKey, _adsDismissed`.
+localStorage keys, all accessed through the `LS` shim (it survives Safari private mode / blocked storage) and read with `lsGet()` (validated per key, so one corrupt key falls back to its default instead of breaking everything): `arenaDJ_songs, _config, _kbd, _layout, _eventNames, _teams, _matchup, _ytApiKey, _adsDismissed, _libraryEmptied`.
+
+**Empty library vs first launch:** init fetches the default library when `songs` is empty *unless* `arenaDJ_libraryEmptied` is `'1'`. That flag is set only by deliberate emptying (✕ Clear Library, deleting the last song, importing a file with zero songs) via `markLibraryEmptied()`, and removed by `save()` whenever songs exist and by Reset to Default. A failed first-launch fetch doesn't set it, so it retries next time. Reset to Default keeps the user's `globalConfig` (`loadDefaultSongs(true)`); the file's playback defaults apply on first launch only.
 
 ### Settings file (export/import)
 Exported JSON: `{songs, globalConfig, kbdConfig, layoutConfig, eventNames, teams, version}`. **`CURRENT_VERSION = 8`.** Import runs `migrateImport()`: an ordered `MIGRATIONS` table (keyed by the *old* version) plus structural validation (drops malformed songs, unknown event ids, invalid layouts and dangling team tags; rejects files from a newer version with a clear message). The matchup is deliberately not exported.
@@ -104,7 +106,8 @@ No test suite exists beyond the smoke test; verify in a headless browser.
 pip install playwright && python -m playwright install chromium   # once
 python3 tools/smoke_test.py            # checks index.html in the repo root
 ```
-`tools/smoke_test.py` stubs the YouTube API, loads the page from a fake origin, seeds the default library, and checks: init completes with no page errors, 11 buttons render on desktop, phone-portrait and phone-landscape without horizontal overflow, the shortcut guard holds while typing in the dropdown search, and `arena-dj-settings.json` plus a v2 file and an unversioned legacy file import cleanly. Extend it when adding features.
+In Claude Code cloud sessions, the pip Playwright version may not match the preinstalled browser. Skip `playwright install` and run `CHROMIUM_PATH=/opt/pw-browsers/chromium python3 tools/smoke_test.py` instead.
+`tools/smoke_test.py` stubs the YouTube API, loads the page from a fake origin, seeds the default library, and checks: init completes with no page errors, 11 buttons render on desktop, phone-portrait and phone-landscape without horizontal overflow, the shortcut guard holds while typing in the dropdown search, `arena-dj-settings.json` plus a v2 file and an unversioned legacy file import cleanly, and Clear Library / Reset to Default keep settings and survive a reload. Extend it when adding features.
 
 Useful in-page hooks for ad-hoc tests (run inside `page.evaluate`): `poolFor`, `setMatchup`, `migrateImport`, `exportPayload`, `toggleUpNextDropdown`, `buildEventButtons`, `playSong` (stub `player` first). Also run `node --check` on the extracted script to catch syntax errors. `let`/`const` globals are reachable only via `page.evaluate`, not as `window.x`.
 
