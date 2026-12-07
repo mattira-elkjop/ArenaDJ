@@ -1,0 +1,127 @@
+# Arena DJ: project notes for Claude Code
+
+Read this first. It covers what the app is, how it's built, the rules the owner cares about, and how to ship changes. It was written at the end of a long claude.ai session that built most of the app (April–December 2026).
+
+## What this is
+
+Arena DJ is a free, browser-based music controller for ice hockey arenas. Volunteer parents doing *talkoot* (volunteer work) at junior games press one button per game moment (goal, power play, intermission…) and the right song plays from YouTube, starting at a chosen point, with automatic fades. It replaces the "scroll through a Spotify playlist while the goal cheer dies" workflow.
+
+- **Owner:** Matti Rantakangas (Finland). Contact for the app: matti.rantakangas+arenadj@gmail.com
+- **Live site:** https://mattira-elkjop.github.io/ArenaDJ/ (GitHub Pages, served from `main`, repo root)
+- **Licence:** CC BY-NC 4.0
+- **Audience:** non-technical volunteer parents. Simplicity beats features; avoid adding buttons ("I don't want too many buttons").
+- **Languages used with users:** Finnish and Swedish clubs (Ostrobothnia), English UI.
+- **Business idea (not active yet):** free community version; clubs could later pay an annual fee for a branded version via `?team=<id>` (see Team branding). Commercial use is "far away", so don't optimise for it.
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `index.html` | **The whole app**: HTML + CSS + JS in one file (~4,700 lines). No build step, no framework, no dependencies besides the YouTube IFrame API and Google Fonts. |
+| `sw.js` | Service worker, network-first (cache name `arena-dj-v4`). Bump the cache name only if caching behaviour changes. |
+| `manifest.json`, icons, screenshots | PWA install metadata (relative paths). |
+| `arena-dj-settings.json` | Default song library (v7 format, 154 songs). Fetched on first launch (empty library) and by "Reset to Default". |
+| `teams/<id>.json` + logo | Club branding for `?team=<id>`. The id is the file name and is **case-sensitive** (`?team=Example`, `?team=malaxif`, `?team=vaasansport`). |
+| `README.md`, `LICENSE` | Public-facing docs. |
+| `tools/smoke_test.py` | Headless browser smoke test (see Testing). |
+
+## Architecture (inside `index.html`)
+
+Order in the file: `<style>` → app HTML (`#app`: nav, now-playing bar, pages) → **all modal HTML** → YouTube IFrame API script → the main `<script>`. Modals sit *before* the script on purpose: an earlier bug left `getElementById` returning null at init. Keep new modals above the script.
+
+### Core state (top of the main script)
+- `songs`: array of `{id, title, videoId, event, startAt, duration, teams?}`. One entry per (song × event); the same video can appear under several events. `duration: 0` means "use the default". Warm-up songs always play in full (`stripWarmupTiming`).
+- `globalConfig`: `{defaultDuration, fadeDuration, fadeInDuration, announceFadeDuration, uiScale:'auto'|number}`.
+- `kbdConfig`: event id or action id → key combo string (`serializeKey`, e.g. `"Ctrl+Shift+ArrowRight"`).
+- `layoutConfig`: desktop button grid, `[{cols:1-4, size:'S'|'M'|'L'|'XL', cells:[eventId|null]}]`. `null` = `DEFAULT_LAYOUT`.
+- `eventNames`: `{eventId: {label, sub}}`, user renames of buttons.
+- `teams`: `[{id, name}]`. Ids look like `t_<uid>`, are stable and are never shown in the UI.
+- `matchup`: `{home, away, ts}`, tonight's teams (see below).
+- Playback: `eventQueues`, `eventQueuePos`, `nextSong`, `currentSong`, `currentEventId`, `isPaused`, scrubber vars.
+
+### Events (`EVENT_DEFS`, 11 fixed ids)
+`match_intro, warmup (fullPlay), intermission, final, goal_home, goal_away, pp_home, box_home, timeout, hit, maintenance`. Colours per event come from `getPillColor` / `.evt-*` classes. **The coloured top bar on each button must stay the event colour, not the team colour** (owner's explicit request).
+
+### Storage
+localStorage keys, all accessed through the `LS` shim (it survives Safari private mode / blocked storage) and read with `lsGet()` (validated per key, so one corrupt key falls back to its default instead of breaking everything): `arenaDJ_songs, _config, _kbd, _layout, _eventNames, _teams, _matchup, _ytApiKey, _adsDismissed`.
+
+### Settings file (export/import)
+Exported JSON: `{songs, globalConfig, kbdConfig, layoutConfig, eventNames, teams, version}`. **`CURRENT_VERSION = 8`.** Import runs `migrateImport()`: an ordered `MIGRATIONS` table (keyed by the *old* version) plus structural validation (drops malformed songs, unknown event ids, invalid layouts and dangling team tags; rejects files from a newer version with a clear message). The matchup is deliberately not exported.
+
+Export uses the native "Save as" picker (`showSaveFilePicker`, Chrome/Edge desktop) with a dated default name, falling back to an in-app file-name dialog plus a normal download.
+
+### Playback
+- One hidden YouTube IFrame player (`player`). `playSong(song, eid)` → `loadVideoById({startSeconds})`, fade-in, scrubber, `scheduleAdvance()` for clip end and fade-out, then `autoAdvanceToNext`.
+- Shuffle queue per event: `buildQueue` → `consumeNext` / `peekNext`. **Always get an event's songs through `poolFor(eid)`**, never `songs.filter(s=>s.event===eid)`, because goal pools depend on the team matchup.
+- **Pre-roll ad and buffering compensation:** the clip window is wall-clock based, so `tickProgress` re-anchors it (`resyncWindowTo`) on the first frame and when the player time jumps to the song's start point (end of an ad). User seeks call `noteUserSeek()` so they aren't mistaken for ads.
+- **YouTube errors** (`onYTError`): the song is marked broken for the session (⚠ in the library), shuffle skips it, playback auto-advances, and it stops after 3 failures in a row.
+- Keyboard: one global `keydown` handler. It **ignores any key typed into an input, select, textarea, contenteditable or anything inside `.up-next-dropdown`**. Keep that guarantee: users type song names in search boxes during games.
+
+### Team goal songs and matchup (v8)
+- Settings → ⚑ Teams: add, rename or delete team names. A goal song (goal_home or goal_away) can be tagged with one or more teams (`song.teams`).
+- The Live page shows a Home ▾ vs Away ▾ bar (visible once any team exists), defaulting to none.
+- `poolFor('goal_home'|'goal_away')`: if a team is set for that side and has tagged goal songs (from *either* goal event, deduped by videoId), use those; otherwise use untagged songs of that button; as a last resort, any songs of that button. Songs tagged for a team play on whichever side that team is on tonight.
+- The matchup persists across reloads and **auto-expires 6 h after it was last set or after the last goal song** (`MATCHUP_TTL_MS`); ✕ clears it. `getLiveSub()` shows "Home — Malax IF" on the button and the Now Playing line only, while library, filters and shortcut lists use the static `getEventSub()`.
+
+### Up Next dropdown (each button's strip)
+Absolutely positioned inside the button (`.event-btn` has `overflow:visible`). Contents: header, then a search box (case- and accent-insensitive via `normSearch`, multi-word; Enter picks the top match, ↑/↓ move, Esc clears then closes), then the song list. On desktop the height is capped to the free space and it opens **downward** (`.open-down`) when there's more room below. On phones it's a bottom sheet with a backdrop. Text contrast was raised on purpose (titles about 14:1); don't use `--text-muted` for song titles, and don't use the team colour for text (dark club colours become unreadable).
+
+### Layout and scaling
+- **Desktop:** `layoutConfig` rows → `.layout-row` > `.layout-row-grid` (`repeat(n, minmax(0,1fr))`); rows grow to fill the height, weighted by S/M/L/XL. Arrange mode (⊞ Arrange) does drag-to-swap, columns 1–4, size S/M/L/XL, add/delete empty rows.
+- **Auto UI scale:** `applyUiScale()` sets CSS `zoom` on `body` so a ~1460×740 reference fills the window (clamped 0.85–2.6); "UI Scale" in Playback Settings overrides it. Because `zoom` doesn't scale viewport units, **all `vh`/`vw`/`dvh` in CSS go through `var(--vh)` etc.** (counter-scaled in `applyUiScale`). Don't add raw `vh`/`vw`. JS measurements from `getBoundingClientRect` are in viewport px; divide by `window.__uiScale` for CSS px.
+- **Mobile** (portrait ≤640 px, or landscape phones ≤900×500): `buildEventButtons` appends buttons directly to `#events-layout`, with no row wrappers, as a fixed 2-column grid (3 columns in landscape). Desktop sizes and columns never apply on phones (they caused horizontal scroll that broke swipe gestures). Use `minmax(0,1fr)` columns so long titles can't push columns off-screen. Swipe left/right on a button = replay/skip.
+- All phone rules live in two consolidated `@media` blocks **at the end of the stylesheet** (portrait, then landscape) so they win by order, without `!important` fights. Put new mobile rules there.
+
+### Team branding (`?team=<id>`)
+`applyTeamBranding()` loads `teams/<id>.json` (`teamName, colors.primary/primaryDim/secondary, logoUrl`). The nav bar gets the primary colour (luminance check picks light or dark nav text), the logo replaces the "ARENA DJ" text and appears as a faint watermark behind the buttons, and `--team-accent` drives buttons and highlights. Unbranded defaults: dark nav (`--team-primary: var(--surface)`), ice-blue accent. To add a club, commit `teams/<id>.json` plus the logo and hand out `https://mattira-elkjop.github.io/ArenaDJ/?team=<id>`.
+
+### Other pieces
+YouTube Data API key (user-supplied, Settings) for in-app search in the Add Song modal; pasting a URL works without a key (oEmbed title). The Help page has a "Get your own branded version" contact form (a `mailto:` link). A fatal-error banner (`showFatalError`) replaces the blank page if init throws. Confirm dialogs protect destructive resets.
+
+## Rules the owner cares about
+
+1. **Never break old settings files.** Clubs keep exported JSON files from older versions. Any schema change means bumping `CURRENT_VERSION`, adding a `MIGRATIONS[oldVersion]` step, and testing an import of `arena-dj-settings.json` (v7) plus at least one older or unversioned file. Unknown fields must not crash import.
+2. **Don't break phones.** Check portrait 360/390 px and landscape after any layout change. There must be no horizontal scroll (it kills swipe gestures).
+3. **Keyboard shortcuts must never fire while typing** in any text field.
+4. **Event colours stay event colours** on the button top bars.
+5. **Keep it simple for volunteers.** Ask before adding visible controls; prefer automatic behaviour (as with the 6 h matchup expiry instead of a reset ritual).
+6. **Owner preferences for communication:** organised, accurate, proactive suggestions welcome, flag speculation. Explain plainly; the owner isn't a developer but is comfortable with detail.
+
+## Decisions already made (don't re-propose without new information)
+
+- **Spotify:** technically possible for personal use (Web Playback SDK) but needs each user to register their own Spotify developer app (5-user cap per app; extended quota requires a company with 250k MAU since May 2025). Personal-licence terms forbid arena playback anyway. Parked until the owner says go.
+- **Ad blocking / raw-stream tricks** (ShadeTube / YoutubeExplode-style client spoofing): rejected. It breaks YouTube's terms, needs a server or a native app, and breaks often. Recommended fix for ads: YouTube Premium signed in on the DJ device.
+- **YouTube Music playlist export** (backup links page, or real playlists via OAuth): planned but parked.
+- **Pre-buffering Up Next songs** with hidden players: discussed, parked.
+- **Own MP3 uploads** (Web Audio API, no ads, real volume normalisation, offline): the best long-term path away from YouTube if needed; not started.
+- **Licensing:** venues need Teosto + Gramex licences for public playback regardless of source. The app is a tool and doesn't change that.
+
+## Testing (do this before every push)
+
+No test suite exists beyond the smoke test; verify in a headless browser.
+
+```bash
+pip install playwright && python -m playwright install chromium   # once
+python3 tools/smoke_test.py            # checks index.html in the repo root
+```
+`tools/smoke_test.py` stubs the YouTube API, loads the page from a fake origin, seeds the default library, and checks: init completes with no page errors, 11 buttons render on desktop, phone-portrait and phone-landscape without horizontal overflow, the shortcut guard holds while typing in the dropdown search, and `arena-dj-settings.json` plus a v2 file and an unversioned legacy file import cleanly. Extend it when adding features.
+
+Useful in-page hooks for ad-hoc tests (run inside `page.evaluate`): `poolFor`, `setMatchup`, `migrateImport`, `exportPayload`, `toggleUpNextDropdown`, `buildEventButtons`, `playSong` (stub `player` first). Also run `node --check` on the extracted script to catch syntax errors. `let`/`const` globals are reachable only via `page.evaluate`, not as `window.x`.
+
+## Shipping changes
+
+The owner wants Claude to commit and push; don't ask him to upload files.
+
+```bash
+git config user.name "Claude"; git config user.email "noreply@anthropic.com"   # keeps commits "Verified"
+git add -A && git commit -m "Short summary" -m "Details…"
+git push origin HEAD:main
+```
+- Push straight to `main`; there are no PRs or branches in this repo. GitHub Pages redeploys in about 1–2 minutes, and users may need a hard refresh (Ctrl+Shift+R). On phones the service worker is network-first, so a normal reload picks up changes.
+- End commit messages with the co-author trailer your environment specifies.
+- The remote is `https://github.com/mattira-elkjop/ArenaDJ.git`. A lowercase `arenadj` URL works but prints a "repository moved" notice.
+- Pushing needs the Claude GitHub App installed on `mattira-elkjop` with access to ArenaDJ (it is, as of Oct 2026). If a push returns 403, ask the owner to check https://github.com/apps/claude/installations/select_target.
+
+## History in brief
+
+Built April–December 2026: core player and shuffle queues → PWA/mobile → keyboard shortcuts → add-song modal with YouTube search → team branding → arrange-mode layout → event renaming → robustness pass (startup banner, storage guards, migration table, YouTube error handling, confirm dialogs, consolidated mobile CSS) → pre-roll ad compensation → auto UI scale → team goal songs and matchup with 6 h expiry (v8) → named exports → dropdown search → dropdown contrast. See `git log` for details.
