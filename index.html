@@ -1700,7 +1700,8 @@ input[type=number]{width:84px}
       <div class="help-h2">Setups (Different Playlists per Series)</div>
       <p>A <strong>setup</strong> is a complete playlist for one kind of game: its own songs, which buttons are shown, button layout and names, and playback timings. For example "Junior games" with only Intermission and the two Goal buttons, and "Men's series" with every button.</p>
       <ul>
-        <li><strong>Create:</strong> Settings → <strong>☰ Setups</strong> → give it a name and choose how it starts: a copy of the current setup, empty, or the built-in library. You switch to the new setup straight away.</li>
+        <li><strong>Create:</strong> Settings → <strong>☰ Setups</strong> → give it a name and choose how it starts: a copy of the current setup, empty, empty but keeping your team goal songs, or the built-in library. You switch to the new setup straight away.</li>
+        <li><strong>Team goal songs:</strong> team names are shared, but songs belong to one setup. Copying a setup (or "keep team goal songs") makes independent copies: changing them in one setup doesn't change the other.</li>
         <li><strong>Switch:</strong> with two or more setups, a <strong>Setup ▾</strong> menu appears at the top of the Live page. Switching stops the music (it asks first).</li>
         <li><strong>Shared by all setups:</strong> teams, keyboard shortcuts, YouTube API key and screen scale.</li>
       </ul>
@@ -2067,6 +2068,7 @@ input[type=number]{width:84px}
         <select id="setup-new-from" aria-label="Start from">
           <option value="copy">Start as a copy of the current setup</option>
           <option value="empty">Start empty (no songs)</option>
+          <option value="teamgoals">Start empty, but keep team goal songs</option>
           <option value="default">Start from the built-in library</option>
         </select>
         <button class="btn btn-primary" onclick="createSetup()">+ CREATE</button>
@@ -4182,6 +4184,12 @@ async function createSetup(){
   let snap;
   if(from==='copy') snap=snapshotCurrent();
   else if(from==='empty') snap={songs:[],layoutConfig:null,eventNames:{},playback:pickPlayback(globalConfig)};
+  else if(from==='teamgoals'){
+    // Only goal songs tagged with a team, as independent copies (tags included)
+    const keep=songs.filter(s=>GOAL_SIDE[s.event]&&isTeamTagged(s)).map(s=>({...JSON.parse(JSON.stringify(s)),id:uid()}));
+    if(!keep.length){showToast('This setup has no team goal songs to keep. Tag goal songs with a team first, or start empty',6000);return;}
+    snap={songs:keep,layoutConfig:null,eventNames:{},playback:pickPlayback(globalConfig)};
+  }
   else{
     showToast('Fetching the built-in library…');
     const lib=await fetchDefaultLibrary();
@@ -4190,7 +4198,8 @@ async function createSetup(){
   }
   try{ addSetupAndSwitch(name,snap); }catch(e){ showToast('⚠ '+e.message,6000); return; }
   inp.value='';
-  showToast(`✓ Created and switched to "${setupName(setups.active)}"`+(from==='copy'?'. Use ⊞ Arrange on the Live page to hide buttons':''),5000);
+  const kept=from==='teamgoals'?` with ${songs.length} team goal song${songs.length!==1?'s':''}`:'';
+  showToast(`✓ Created and switched to "${setupName(setups.active)}"${kept}`+(from==='copy'?'. Use Settings → ⊞ Arrange Buttons to hide buttons':''),5000);
 }
 function renameSetup(id,name){
   ensureSetups();

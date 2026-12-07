@@ -197,6 +197,14 @@ with sync_playwright() as p:
     pg.evaluate("()=>openSetupsModal()"); pg.fill("#setup-new-title", "Blank"); pg.select_option("#setup-new-from", "empty")
     pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(700); r = S()
     check("setups: an empty setup stays empty after reload", r["name"] == "Blank" and r["n"] == 0 and r["count"] == 3)
+    # 'empty but keep team goal songs': from Junior (1 tagged goal song) -> only that song, tag kept, original untouched
+    pg.evaluate("()=>switchSetup(setups.list.find(x=>x.name==='Junior').id)")
+    pg.evaluate("()=>openSetupsModal()"); pg.fill("#setup-new-title", "Teams only"); pg.select_option("#setup-new-from", "teamgoals")
+    pg.click("button:has-text('+ CREATE')"); pg.wait_for_timeout(200)
+    tg = pg.evaluate("()=>({n:songs.length, tagged:songs.filter(s=>(s.teams||[]).includes('t_a')&&s.event.startsWith('goal_')).length, junior:readSnapshot(setups.list.find(x=>x.name==='Junior').id).songs.length})")
+    check(f"setups: 'keep team goal songs' -> {tg['n']} song(s), tagged {tg['tagged']}, Junior keeps {tg['junior']}",
+          tg["n"] == 1 and tg["tagged"] == 1 and tg["junior"] == len(library["songs"]))
+    pg.evaluate("()=>{const id=setups.list.find(x=>x.name==='Teams only').id;switchSetup(setups.list.find(x=>x.name==='Blank').id);setups.list=setups.list.filter(x=>x.id!==id);LS.removeItem('arenaDJ_setup_'+id);saveSetups();}")
     # export all -> wipe -> import bundle
     pg.evaluate("()=>{window.__out=null;saveJsonFile=(j,n)=>{window.__out={j,n};};exportAllSetups();}")
     out = pg.evaluate("window.__out"); bundle_path = os.path.join(tmp, out["n"]); open(bundle_path, "w").write(out["j"])
