@@ -1822,7 +1822,7 @@ input[type=number]{width:84px}
         <li><strong>Goal — Away</strong> — Away team scores.</li>
         <li><strong>Power Play</strong> — Home team on power play (opponent penalised).</li>
         <li><strong>Box Play</strong> — Home team short-handed (own player penalised).</li>
-        <li><strong>Timeout</strong> — Either team calls timeout.</li>
+        <li><strong>Timeout</strong> — Press it when a timeout <em>ends</em>, while the players skate back into position before the puck drops. No music is played during the timeout itself.</li>
         <li><strong>Hard Hit</strong> — Big body check moment.</li>
         <li><strong>Maintenance</strong> — Play stopped for ice or board repair.</li>
       </ul>
@@ -2291,7 +2291,7 @@ const EVENT_DEFS = [
   {id:'goal_away',   label:'GOAL',         sub:'Away Team',         cls:'evt-goal-away',     defaultKey:'c'},
   {id:'pp_home',     label:'POWER PLAY',   sub:'Home Team',         cls:'evt-pp-home',       defaultKey:'p'},
   {id:'box_home',    label:'BOX PLAY',     sub:'Home Team',         cls:'evt-box-home',      defaultKey:'b'},
-  {id:'timeout',     label:'TIMEOUT',      sub:'',                  cls:'evt-timeout',       defaultKey:'t'},
+  {id:'timeout',     label:'TIMEOUT',      sub:'After Timeout, Before Faceoff',                  cls:'evt-timeout',       defaultKey:'t'},
   {id:'hit',         label:'HARD HIT',     sub:'',                  cls:'evt-hit',           defaultKey:''},
   {id:'maintenance', label:'MAINTENANCE',  sub:'Ice / Board Repair',cls:'evt-maintenance',   defaultKey:''},
 ];
