@@ -32,6 +32,7 @@ It runs entirely in the browser. No installation, no server, no account required
 - **Your own music files** — add MP3/M4A/WAV/OGG/FLAC files from your device and mix them with YouTube songs on the same buttons: no ads, instant start, play without internet (buttons switch to music files automatically when the connection drops), automatic loudness levelling. In Chrome/Edge on a computer the files are played straight from your music folder (never copied or changed); other browsers keep a copy in the browser
 - **In-app YouTube search** — find and add songs without leaving the tool (free API key required — instructions in Settings)
 - **Clip scrubber** — set exactly where each song starts and ends, with a live preview before adding to your library
+- **Arena buzzer** — a 📢 BUZZER button in the top bar plays a short buzzer (2–5 s) on top of the music, a little louder than the songs; three built-in sounds that work offline, or your own sound file (Settings → Playback Settings)
 - **Keyboard shortcuts** — trigger any event instantly; fully customisable, supports modifier combos like Ctrl+→
 - **Announcement fade** — one key slowly fades the music out for PA announcements, then pauses so you can resume afterwards
 - **Shuffle queues** — each event cycles in shuffled order, no repeats until the pool is exhausted
@@ -104,6 +105,7 @@ Default layout — all remappable in Settings:
 | `→` | Next song (current event) |
 | `←` | Replay from start |
 | `F` | Announcement fade |
+| — | Arena buzzer (no default key; set one in Settings if you want) |
 | `Space` | Play / Pause |
 
 ### Installing as a PWA (recommended for game day)

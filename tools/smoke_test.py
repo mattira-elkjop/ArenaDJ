@@ -524,6 +524,47 @@ with sync_playwright() as p:
     check("iPhone Safari tab: Home Screen notice, fits the phone, stays dismissed",
           shown and not wide and pg.evaluate("document.getElementById('sys-notices').textContent.trim()===''"))
     ctx.close()
+    # 12. Arena buzzer: top-bar button, built-in sounds 2-5 s and louder than the music, press again = stop,
+    #     own sound file (cut to 5 s, survives a reload), optional shortcut (never while typing), fits phones
+    pg, errs = open_page(b, 1440, 900)
+    lv = pg.evaluate("""async()=>{const out={};for(const k of Object.keys(BUZZER_PRESETS)){const buf=normalizeBuzz(await synthBuzzer(k));
+        const d=buf.getChannelData(0);let s=0,pk=0;for(const x of d){s+=x*x;pk=Math.max(pk,Math.abs(x));}
+        out[k]={dur:buf.duration,db:20*Math.log10(Math.sqrt(s/d.length)),pk};}return out;}""")
+    check(f"buzzer: built-in sounds are 2-5 s and louder than the music (-14 dB), no clipping ({ {k:(round(v['dur'],1),round(v['db'],1)) for k,v in lv.items()} })",
+          all(2 <= v["dur"] <= 5 and -12 < v["db"] < -6 and v["pk"] < 1 for v in lv.values()))
+    pg.click("#nav-buzzer"); pg.wait_for_timeout(400)
+    on1 = pg.evaluate("document.getElementById('nav-buzzer').classList.contains('on') && !!buzzSrc")
+    pg.click("#nav-buzzer"); pg.wait_for_timeout(200)
+    off1 = pg.evaluate("!document.getElementById('nav-buzzer').classList.contains('on') && !buzzSrc")
+    pg.evaluate("()=>setBuzzerPreset('short')"); pg.click("#nav-buzzer"); pg.wait_for_timeout(2600)
+    ended = pg.evaluate("!buzzOn && !buzzSrc")
+    check(f"buzzer: press sounds it, press again stops it, it ends by itself (on {on1}, stop {off1}, end {ended})", on1 and off1 and ended)
+    pg.evaluate(r"""async()=>{const sr=8000,n=sr*8,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+        const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+        w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+        v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+        for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*300*i/sr)*0.1*32767),true);
+        await buzzerFileChosen([new File([buf],'My Horn.wav',{type:'audio/wav'})]);}""")
+    pg.reload(); pg.wait_for_timeout(700)
+    r = pg.evaluate("""async()=>{openPlaybackModal();const b=await buzzerBuffer();const sel=document.getElementById('cfg-buzzer');
+        return {preset:buzzerCfg.preset,dur:b.duration,label:sel.options[sel.selectedIndex].text}}""")
+    check(f"buzzer: own sound file is kept after a reload and cut to 5 s ({r})", r["preset"] == "file" and abs(r["dur"] - 5) < 0.05 and "My Horn.wav" in r["label"])
+    pg.evaluate("()=>{setBuzzerPreset('classic');closePlaybackModal();kbdConfig.__buzzer='z';}")
+    pg.evaluate("()=>{switchPage('live');toggleUpNextDropdown('intermission');}"); pg.wait_for_timeout(200)
+    pg.focus(".up-next-dropdown input"); pg.keyboard.press("z"); pg.wait_for_timeout(300)
+    typed = pg.evaluate("buzzOn")
+    pg.evaluate("()=>document.activeElement.blur()"); pg.keyboard.press("Escape"); pg.mouse.click(5, 300); pg.keyboard.press("z"); pg.wait_for_timeout(400)
+    keyed = pg.evaluate("buzzOn"); pg.evaluate("()=>stopBuzzer()")
+    check(f"buzzer: shortcut works, but not while typing in a search box (typing {typed}, key {keyed})", not typed and keyed)
+    check("buzzer: no page errors", not errs)
+    if errs: print("   page errors:", errs[:3])
+    pg.close()
+    for (w, h) in [(360, 780), (390, 844), (844, 390), (1024, 700)]:
+        pg, errs = open_page(b, w, h)
+        r = pg.evaluate("""()=>{const r=document.getElementById('nav-buzzer').getBoundingClientRect();
+            return {vis:r.width>0&&r.right<=innerWidth+0.5,over:document.documentElement.scrollWidth>innerWidth}}""")
+        check(f"buzzer: button visible in the top bar, no horizontal scroll at {w}x{h}", r["vis"] and not r["over"])
+        pg.close()
     b.close()
 
 print(f"\n{sum(results)}/{len(results)} passed")
